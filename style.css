@@ -242,3 +242,16 @@ kbd{font:700 13px Arial;border:1px solid #789;padding:3px 6px;border-radius:3px;
  .mobile .setting button{padding:.5em .12em}
  .mobile #dialog .top{margin-bottom:10px}
 }
+.mixer input{margin-left:auto;width:36%;accent-color:var(--cyan);cursor:pointer;touch-action:none}
+.mixer output{width:12%;text-align:right;font:700 17px Dial}
+#nextSong svg{fill:currentColor;stroke:none}
+.split .rider:first-child .time{right:5.5em}
+.split .rider+.rider .rank{left:5.5em}
+.mobile #hud.split .rider:first-child .time{right:clamp(64px,17cqh,96px)}
+.mobile #hud.split .rider+.rider .rank{left:clamp(64px,17cqh,96px)}
+.station{width:100%;text-align:left;border-bottom:1px solid var(--hair);padding:.85em;gap:1.1em;color:#8096ab}
+.station i{font:italic 900 1.65em Drive}
+.station b{flex:1;color:white;letter-spacing:.04em}
+.station small{display:block;font:700 .85em Dial;letter-spacing:.13em;margin-top:.24em;color:#a5bbcf}
+.station:hover,.station[aria-pressed=true],#radio{background:#58d9ff12;color:var(--cyan)}
+.station[aria-pressed=true]{box-shadow:inset 3px 0 currentColor}

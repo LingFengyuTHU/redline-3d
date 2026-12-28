@@ -1,16 +1,20 @@
+import {Radio} from './radio'
 import {gear} from './race'
 import {clamp,delta} from './track'
 // Motor pitch is driven by wheel speed and the current transmission ratio.
 export class Sound{
  on=true
- init(){
+ init(announce){
    if(this.ctx){this.ctx.resume();return}
    const c=this.ctx=new AudioContext()
    const compressor=c.createDynamicsCompressor()
    compressor.threshold.value=-12;compressor.ratio.value=5
    compressor.connect(c.destination)
    this.master=c.createGain();this.master.gain.value=this.on?.66:0;this.master.connect(compressor)
-   this.road=c.createGain();this.road.gain.value=0;this.road.connect(this.master)
+   this.radio=new Radio(c,this.master,announce)
+   this.effects=c.createGain()
+   this.effects.connect(this.master)
+   this.road=c.createGain();this.road.gain.value=0;this.road.connect(this.effects)
    let n=c.createBuffer(1,c.sampleRate*3,c.sampleRate)
    const data=n.getChannelData(0)
    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -43,6 +47,11 @@ export class Sound{
   g.gain.value=0;n.connect(filter);filter.connect(g);g.connect(this.road);n.start()
   return {g,filter}
  }
+ mix({music,effects}){
+  if(!this.ctx)return
+  this.effects.gain.setTargetAtTime(effects/100,this.ctx.currentTime,.03)
+  this.radio.mix(music/100)
+ }
  set(on){
   this.on=on
   if(this.ctx)this.master.gain.setTargetAtTime(on?.66:0,this.ctx.currentTime,.025)
@@ -52,13 +61,13 @@ export class Sound{
    const c=this.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain()
    o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(to,t+duration)
    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(size,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+duration)
-   o.connect(g);g.connect(this.master);o.start(t);o.stop(t+duration+.02)
+   o.connect(g);g.connect(this.effects);o.start(t);o.stop(t+duration+.02)
  }
  impact(amount=1){
    if(!this.ctx||!this.on)return
    const c=this.ctx,t=c.currentTime,g=c.createGain(),f=c.createBiquadFilter(),n=c.createBufferSource()
    n.buffer=this.noise;n.connect(f);f.type='lowpass';f.frequency.value=2600;f.frequency.exponentialRampToValueAtTime(160,t+.31)
-   f.connect(g);g.connect(this.master);g.gain.value=.64*amount;g.gain.exponentialRampToValueAtTime(.001,t+.35)
+   f.connect(g);g.connect(this.effects);g.gain.value=.64*amount;g.gain.exponentialRampToValueAtTime(.001,t+.35)
    n.start(t);n.stop(t+.36);this.pip(126,.33*amount,.233,39)
  }
  quiet(){if(this.road)this.road.gain.setTargetAtTime(0,this.ctx.currentTime,.046)}
@@ -86,6 +95,7 @@ export class Sound{
         if(!track.id&&track.area(p.s)!==4)rain=.026
       }
    })
+   if(!grid)this.radio.update(race.laps>1&&players.slice(0,mode).some(p=>p.lap===race.laps-1),!!nitro)
    set(this.rain.g.gain,rain,.23)
    set(this.wind.g.gain,.016+.238*speed**2)
    set(this.wind.filter.frequency,235+1126*speed)

@@ -1,3 +1,4 @@
+import {playlist} from './playlist'
 import {buildTrack,clamp,levels} from './track'
 import {mobile,layout,landscape,releaseScreen,point,configureControls,showControls} from './mobile'
 import {Engine} from './render'
@@ -6,7 +7,7 @@ import {Sound} from './audio'
 import {hud,fmt,$} from './hud'
 const tracks=[buildTrack(0),buildTrack(1)],sound=new Sound()
 const views=['标准跟车','近景跟车','第一人称']
-const prefs={map:0,mode:1,laps:2,sound:true,quality:mobile?1:2,view:0,difficulty:1,bests:{}}
+const prefs={map:0,mode:1,laps:2,sound:true,music:70,effects:80,quality:mobile?1:2,view:0,difficulty:1,bests:{}}
 try{
  const old=JSON.parse(localStorage.getItem('redline.v1')||'{}')
  Object.assign(prefs,old,{bests:{}},JSON.parse(localStorage.getItem('redline.v2')||'{}'))
@@ -44,7 +45,7 @@ function menu(){
  $('#laps span').textContent=prefs.laps+' 圈'
  $('#sound').innerHTML=icon(prefs.sound?'volume':'mute')
  $('#sound').setAttribute('aria-pressed',!!prefs.sound)
- sound.set(prefs.sound)
+ sound.set(prefs.sound);sound.mix(prefs)
  save()
 }
 const showers=$('#showers'),ctx=showers.getContext('2d')
@@ -77,7 +78,7 @@ function toggleFull(){
  op?.catch(()=>toast('当前浏览器不支持全屏'))
 }
 function audio(){
- if(prefs.sound)try{sound.init()}catch{}
+ try{sound.init(toast);sound.mix(prefs)}catch{}
 }
 function toggleSound(){
  prefs.sound=!prefs.sound;audio();menu()
@@ -95,6 +96,11 @@ bind('harbor',()=>{prefs.map=0;menu()})
 bind('coast',()=>{prefs.map=1;menu()})
 bind('rival',()=>{prefs.difficulty=(prefs.difficulty+1)%3;menu()})
 bind('guide',()=>dialog('guide'));bind('config',()=>dialog('settings'));bind('stop',pause)
+function nextSong(){
+ if(!prefs.music||!prefs.sound)return toast('电台静音中 · 请在设置中开启声音和音乐')
+ sound.radio?.next()
+}
+bind('nextSong',nextSong)
 bind('start',start);bind('switchView',cycleView)
 document.addEventListener('click',ev=>{
  if(!ev.target.closest('button'))return
@@ -128,7 +134,10 @@ function dialog(type){
  }
  if(type==='settings'){
    title='比赛设置';en='SETTINGS'
-   html=setting('画质','quality',['流畅','高清','极致'])+setting('比赛视角','view',views)+setting('游戏音效','soundOption',['关闭','开启'])
+   html=setting('画质','quality',['流畅','高清','极致'])+setting('比赛视角','view',views)+setting('声音总开关','soundOption',['关闭','开启'])
+   for(const [id,label] of [['music','电台音乐'],['effects','引擎与音效']]){
+     html+='<label class="setting mixer"><span>'+label+'</span><input id="'+id+'" type="range" min="0" max="100" step="5" value="'+prefs[id]+'"><output>'+prefs[id]+'%</output></label>'
+   }
    if(phase==='home'){
      html+=setting('比赛圈数','laps',['1 圈','2 圈','3 圈'],1)
      if(prefs.mode===1)html+=setting('对手难度','difficulty',['新手','标准','专家'])
@@ -138,12 +147,23 @@ function dialog(type){
  }else if(type==='guide'){
    title='操作指南';en='CONTROLS'
    html='<div class="keys">'+[['W','S','A D','左 Shift'],['↑','↓','← →','空格']].map((keys,i)=>'<section><b>P'+(i+1)+'</b>'+keys.map((k,j)=>'<div>'+['油门','刹车','转向','氮气'][j]+'<kbd>'+k+'</kbd></div>').join('')+'</section>').join('')+'</div>'
-   html+='<p>手机开赛自动横屏，点相机切换视角。单人可用任一组按键。双人共用键盘，P1 在左，P2 在右。提前减速，入弯时向弯内转向并点刹，保持转向即可漂移回能。</p><p>氮气存两格。每满一格，点按一次可加速约 2 秒。尾流、刹车、贴车超越和漂移都能充能。蓝色氮气瓶补半格。</p><p>沿橙色跳台飞跃，穿过青色门走近道。红色发卡弯提示闪烁时，注意建议入弯速度。</p><p>Esc 暂停　 C 跟车 / 第一人称　 F 全屏　 M 声音</p>'+btn('ok','知道了',true)
+   html+='<p>手机开赛自动横屏，点相机切换视角。单人可用任一组按键。双人共用键盘，P1 在左，P2 在右。提前减速，入弯时向弯内转向并点刹，保持转向即可漂移回能。</p><p>氮气存两格。每满一格，点按一次可加速约 2 秒。尾流、刹车、贴车超越和漂移都能充能。蓝色氮气瓶补半格。</p><p>沿橙色跳台飞跃，穿过青色门走近道。红色发卡弯提示闪烁时，注意建议入弯速度。</p><p>Esc 暂停　 C 跟车 / 第一人称　 F 全屏　 M 声音　 N 电台下一首</p>'+btn('ok','知道了',true)
    actions.ok=back
+ }else if(type==='radio'){
+   title='赛道电台';en='REDLINE FM'
+   html=playlist.map((song,i)=>{
+     const id='station'+i
+     actions[id]=()=>{
+       if(!prefs.sound)toggleSound()
+       if(!prefs.music){prefs.music=70;sound.mix(prefs);save()}
+       sound.radio?.select(i);resume()
+     }
+     return '<button class="station" id="'+id+'" aria-pressed="'+(sound.radio?.index===i)+'"><i>'+String(i+1).padStart(2,'0')+'</i><b>'+song.title+'<small>'+song.genre+'</small></b>▶</button>'
+   }).join('')
  }else if(type==='pause'){
    title='比赛暂停';en='PAUSED'
-   html=btn('go','继续比赛',true)+btn('again','重新开始')+btn('photoMode','拍照模式')+btn('help','操作指南')+btn('settings','比赛设置')+btn('leave','返回主菜单')
-   Object.assign(actions,{go:resume,again:start,photoMode:openPhoto,leave:home,help:()=>dialog('guide'),settings:()=>dialog('settings')})
+   html=btn('go','继续比赛',true)+btn('radio','♫　'+(prefs.music&&prefs.sound?playlist[sound.radio?.index??0].title:'电台已静音')+'　›')+btn('again','重新开始')+btn('photoMode','拍照模式')+btn('help','操作指南')+btn('settings','比赛设置')+btn('leave','返回主菜单')
+   Object.assign(actions,{go:resume,radio:()=>dialog('radio'),again:start,photoMode:openPhoto,leave:home,help:()=>dialog('guide'),settings:()=>dialog('settings')})
  }else if(type==='results'){
    const winner=race.winner
    title=race.mode===1?(winner.id?'惜败对手':'比赛胜利'):'P'+(winner.id+1)+' 获胜';en='FINISH'
@@ -161,12 +181,19 @@ function dialog(type){
    html='<p>需要启用 WebGL 2 和浏览器硬件加速。请使用最新版 Chrome 或 Edge 重新打开。</p>'+btn('ok','返回',true);actions.ok=home
  }
  $('#dialog').innerHTML='<div class="top"><h2>'+title+'<small>'+en+'</small></h2><button class="xbtn" id="xbtn" aria-label="关闭">'+icon('close')+'</button></div>'+html
+ for(const slider of $('#dialog').querySelectorAll('input[type=range]')){
+   slider.oninput=()=>{
+     prefs[slider.id]=slider.valueAsNumber
+     slider.nextElementSibling.textContent=slider.value+'%'
+     sound.mix(prefs);save()
+   }
+ }
  for(let id in actions)bind(id,actions[id])
 }
 function home(){
  releaseScreen();layout()
  photo=null;show('photo',false)
- sound.quiet();hideDialog();phase='home';resetInput()
+ sound.quiet();sound.radio?.stop();hideDialog();phase='home';resetInput()
  show('home');show('world',false);show('hud',false);showControls(0);show('loading',false)
  menu()
 }
@@ -207,11 +234,11 @@ lens.onpointermove=e=>{
 lens.onwheel=e=>{photo.fov=clamp(photo.fov+e.deltaY*.024,21,72);drawPhoto()}
 function pause(){
  if(!['race','grid'].includes(phase))return
- resetInput();phase='paused';sound.quiet();dialog('pause');showControls(0)
+ resetInput();phase='paused';sound.quiet();sound.radio?.pause(true);dialog('pause');showControls(0)
 }
 function resume(){
  if(phase!=='paused')return
- audio();hideDialog();resetInput();phase=grid>0?'grid':'race'
+ audio();sound.radio?.pause(false);hideDialog();resetInput();phase=grid>0?'grid':'race'
  showControls(race.mode)
  lastFrame=performance.now()
 }
@@ -231,6 +258,7 @@ async function start(){
  if(phase==='loading')return
  landscape();audio();sound.quiet();hideDialog();phase='loading'
  let track=tracks[prefs.map]
+ sound.radio?.prepare(track.id)
  $('#loading strong').textContent=track.en
  show('loading');show('hud',false);showControls(0);resetInput()
  await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))
@@ -264,6 +292,7 @@ function inputs(i){
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return
  const key=e.code
+ if(e.target.type==='range'&&key.startsWith('Arrow'))return
  if(key.startsWith('Arrow')||key==='Space'&&phase!=='home')e.preventDefault()
  if(key==='Tab'&&phase!=='home'&&!modal)e.preventDefault()
  if(e.repeat)return
@@ -288,13 +317,14 @@ window.addEventListener('keydown',e=>{
    if(key==='ArrowLeft'||key==='ArrowRight')cycleMap()
    if(key==='Digit1'||key==='Digit2'){prefs.mode=Number(key.slice(-1));menu()}
  }else if(phase==='grid'||phase==='race'){
+   if(key==='KeyN')nextSong()
    if(key==='KeyC')cycleView()
    press(key)
  }
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
 window.addEventListener('blur',pause)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();if(sound.ctx)sound.ctx[document.hidden?'suspend':'resume']()})
 window.addEventListener('resize',resize)
 configureControls(press,key=>keys.delete(key))
 function frame(now){
@@ -321,7 +351,7 @@ function frame(now){
     race.tick(1/120,[inputs(0),inputs(1)]);taps.clear();accumulator-=1/120
    }
    if(race.final>1.15||race.mode===2&&race.winner&&race.time-race.winner.finish>=25){
-     phase='results';showControls(0);sound.quiet();dialog('results');return
+     phase='results';showControls(0);sound.quiet();sound.radio?.stop();dialog('results');return
    }
  }
  engine.draw(gameClock,dt,clamp((grid-.8)/3.2,0,1))
