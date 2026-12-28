@@ -4,6 +4,8 @@
 
 ![车手第一人称](预览/第一人称.jpg)
 
+![手机扫码游玩](预览/扫码游玩.png)
+
 双击 **红线竞速.html**，使用开启硬件加速的 Chrome 或 Edge 运行。只需复制这个文件就能离线游玩。主菜单按 Enter 开赛，按 F 全屏。
 
 ## 赛道与比赛
@@ -56,5 +58,5 @@
 - `index.html` 是分文件入口，需要保留 `assets`、`style.css` 和 `game.js`。日常游玩用单文件版即可。
 - `src` 包含车手与车辆建模、城市和赛道生成、着色器、比赛逻辑、界面和 Web Audio 合成音效。使用 Three.js 和 esbuild。
 - 安装 Node.js 后用 `npm ci` 安装依赖，用 `npm run build` 生成两个版本。`npm test` 检查跳台、近道、氮气、漂移、12 组赛制及电脑配速。安装 Chrome 后可用 `npm run mobile` 检查横屏、触控和第一人称，用 `npm run smoke -- 红线竞速.html` 检查界面，或用 `node tools/screens.mjs` 离线验证单文件版并生成预览。
-- `npm run site` 在 `qa/site` 生成供静态服务器使用的网页版本。贴图分开缓存。公开的 [GitHub Pages 仓库](https://github.com/LingFengyuTHU/redline-play) 仅包含网页成品与相关许可证。发布新版时需重新构建并同步此目录的内容。
+- 安装 Chrome 后，`npm run site` 在 `qa/site` 生成供静态服务器使用的网页版本。网页版将三张大图按原始分辨率编码为 WebP 并分别缓存。离线版继续使用原始 PNG。公开的 [GitHub Pages 仓库](https://github.com/LingFengyuTHU/redline-play) 仅包含网页成品与相关许可证。发布新版时需重新构建并同步此目录的内容。
 - Three.js、Barlow Condensed 和 Rajdhani 的许可证位于 `assets`。封面 `cover.png`、商铺 `shops.png` 和写字楼 `offices.png` 使用内置 image_gen 生成，原始提示词保存在 `assets/cover-prompt.txt` 与 `assets/texture-prompts.txt`。
