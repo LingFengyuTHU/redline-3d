@@ -1,0 +1,66 @@
+import {chromium} from 'playwright-core'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+let browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-webgl','--ignore-gpu-blocklist']})
+let page=await browser.newPage({viewport:{width:1600,height:900}})
+let errors=[]
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text());console.log(m.text().slice(0,600))})
+page.on('pageerror',e=>{errors.push(e);console.error(e)})
+const shot=async name=>{await page.waitForTimeout(190);await page.screenshot({path:'qa/'+name+'.jpg',quality:94})}
+const key=k=>page.keyboard.press(k),click=sel=>page.click('#'+sel,{timeout:3500})
+try{
+ const entry=process.argv[2]||'index.html'
+ await page.goto(entry.startsWith('https:')?entry:pathToFileURL(resolve(entry)).href,{timeout:90000})
+ await page.evaluate(()=>document.fonts.ready)
+ await shot('menu')
+ assert.deepEqual(await page.locator('.level').allTextContents(),['困难','简单'])
+ for(const name of ['专家','新手','标准']){
+   await click('rival');assert.equal(await page.innerText('#rival b'),name)
+ }
+ await click('guide');await shot('help');await key('Escape')
+ await click('config');await shot('settings')
+ await click('opt-laps')
+ assert.equal(await page.innerText('#laps span'),'3 圈')
+ await click('ok')
+ await click('laps');assert.equal(await page.innerText('#laps span'),'1 圈')
+ await click('start');await page.waitForSelector('#hud',{timeout:45000});await shot('grid')
+ await page.keyboard.down('w')
+ await page.waitForTimeout(4650);await shot('solo')
+ await page.keyboard.press('ShiftLeft');await page.waitForTimeout(1740)
+ await shot('rush')
+ assert.equal(await page.innerText('.nitro b'),'0')
+ await page.waitForSelector('.corner.cut',{timeout:5000})
+ await key('c');await key('c')
+ await page.waitForSelector('#hud.helmet')
+ await shot('helmet')
+ await page.waitForSelector('.corner.hair.flash',{timeout:16500})
+ await shot('hairpin')
+ await key('p');await shot('pause')
+ await click('photoMode');await shot('orbit')
+ await page.mouse.move(1050,420);await page.mouse.down();await page.mouse.move(840,421,{steps:8});await page.mouse.up()
+ await shot('front')
+ const dl=page.waitForEvent('download',{timeout:4500})
+ await click('snap');let file=await dl
+ assert.equal(await file.failure(),null)
+ await click('focus');await shot('photo2')
+ await key('Escape')
+ await click('settings');await click('opt-quality');await click('ok');await click('go')
+ await key('c');await page.waitForSelector('#hud.helmet',{state:'detached',timeout:1500})
+ await page.keyboard.up('w');await key('Escape');await click('leave')
+ await click('duo');await click('coast')
+ assert.ok(await page.isHidden('#rival'))
+ assert.equal(await page.getAttribute('#coast','aria-pressed'),'true')
+ await shot('second')
+ await key('Enter');await page.waitForSelector('#hud',{timeout:8000})
+ await page.keyboard.down('w');await page.keyboard.down('ArrowUp')
+ await page.waitForTimeout(5880)
+ assert.equal(await page.locator('.rider .tank').count(),4)
+ await shot('split');await key('Escape')
+ await click('again');await page.waitForSelector('#hud',{timeout:7500})
+ await key('Escape');await click('leave')
+ await page.setViewportSize({width:1280,height:720});await shot('small')
+ await page.setViewportSize({width:390,height:844});await shot('mobile')
+ console.log(errors)
+ assert.deepEqual(errors,[])
+}finally{await browser.close()}

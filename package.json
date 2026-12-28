@@ -1,0 +1,23 @@
+{
+  "name": "redline",
+  "version": "1.0.0",
+  "description": "Redline - Local arcade racing",
+  "scripts": {
+    "test": "node tools/mechanics.mjs && node tools/test.mjs && node tools/pace.mjs",
+    "build": "node tools/build.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "mobile": "node tools/mobile.mjs",
+    "site": "node tools/site.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/rajdhani": "^6.0.0",
+    "esbuild": "^0.25.11",
+    "playwright-core": "^1.56.1",
+    "three": "^0.180.0"
+  },
+  "type": "module"
+}
