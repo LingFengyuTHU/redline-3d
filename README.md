@@ -1,6 +1,6 @@
 # REDLINE · 红线竞速
 
-[在线游玩](https://lingfengyuthu.github.io/redline-play/)　·　[下载离线版](红线竞速.html)　·　[实机截图](预览/)
+[在线游玩](https://lingfengyuthu.github.io/redline-3d/)　·　[下载离线版](红线竞速.html)　·　[实机截图](预览/)
 
 ![车手第一人称](预览/第一人称.jpg)
 
@@ -58,5 +58,5 @@
 - `index.html` 是分文件入口，需要保留 `assets`、`style.css` 和 `game.js`。日常游玩用单文件版即可。
 - `src` 包含车手与车辆建模、城市和赛道生成、着色器、比赛逻辑、界面和 Web Audio 合成音效。使用 Three.js 和 esbuild。
 - 安装 Node.js 后用 `npm ci` 安装依赖，用 `npm run build` 生成两个版本。`npm test` 检查跳台、近道、氮气、漂移、12 组赛制及电脑配速。安装 Chrome 后可用 `npm run mobile` 检查横屏、触控和第一人称，用 `npm run smoke -- 红线竞速.html` 检查界面，或用 `node tools/screens.mjs` 离线验证单文件版并生成预览。
-- [项目仓库](https://github.com/LingFengyuTHU/redline-play) 的 main 分支同时保存源码和成品。GitHub Pages 从根目录的 `index.html` 发布。运行 `npm run site` 构建并逐一核对原始 PNG 后，提交构建结果并推送即可更新游戏。封面直接读取 PNG，楼宇、店铺贴图按原始字节嵌入脚本，离线版使用相同原图。
+- [项目仓库](https://github.com/LingFengyuTHU/redline-3d) 的 main 分支同时保存源码和成品。GitHub Pages 从根目录的 `index.html` 发布。运行 `npm run site` 构建并逐一核对原始 PNG 后，提交构建结果并推送即可更新游戏。封面直接读取 PNG，楼宇、店铺贴图按原始字节嵌入脚本，离线版使用相同原图。
 - Three.js、Barlow Condensed 和 Rajdhani 的许可证位于 `assets`。封面 `cover.png`、商铺 `shops.png` 和写字楼 `offices.png` 使用内置 image_gen 生成，原始提示词保存在 `assets/cover-prompt.txt` 与 `assets/texture-prompts.txt`。
