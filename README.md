@@ -32,7 +32,9 @@
 
 单人可用任一组按键。按 1 或 2 选择单人或双人。Esc 或 P 暂停，C 循环切换标准跟车、近景跟车和第一人称，M 切换声音。切出窗口会自动暂停。
 
-比赛开始后按 N 或点屏幕顶部的音符切歌。暂停后点曲名进入赛道电台，选择歌曲即可继续比赛。比赛设置可单独调节电台和引擎音效的音量。霓港环线与落日海岸分别以 Sound 制作的《Aftercurrent》和《Solar Arc》开场。
+点击主菜单的播放键或操作菜单后播放 The Chain Gang of 1974 的《Sleepwalking》，结算时播放 Favored Nations 的《The Set Up》。网页版按需加载音乐，离线版已内置完整曲库。
+
+比赛开始后按 N 或点屏幕顶部的音符切歌。暂停后点曲名进入车载电台，选择歌曲即可继续比赛。比赛设置可单独调节电台和引擎音效的音量。两张地图共用 10 首曲目，车载电台随机播放，每轮不重复，换地图后继续本轮。包括 FKJ 的《Drops》和使用 Sound 制作的两首原创《Aftercurrent》《Solar Arc》。
 
 - **过弯**　看屏幕上方的方向、剩余距离和建议速度。红色提示代表发卡弯，外侧护栏上的连续黄箭头指向弯内。提前收油或刹车，入弯时向弯内转向并点刹，松开刹车保持转向就能漂移。接近内侧护栏时及时回正。
 - **近道**　看青绿色提示，提前靠向对应一侧，沿路面箭头驶入窄门。每条近道可少跑约 42 至 56 米。窄道内用小幅转向修正路线，汇入主路时留意车流。
@@ -59,6 +61,6 @@
 
 - `index.html` 是分文件入口，需要保留 `assets`、`style.css` 和 `game.js`。日常游玩用单文件版即可。
 - `src` 包含车手与车辆建模、城市和赛道生成、着色器、比赛逻辑、界面和 Web Audio 合成音效。使用 Three.js 和 esbuild。
-- 安装 Node.js 后用 `npm ci` 安装依赖，用 `npm run build` 生成两个版本。`npm test` 检查跳台、近道、氮气、漂移、12 组赛制及电脑配速。安装 Chrome 后可用 `npm run mobile` 检查横屏、触控和第一人称，用 `npm run smoke -- 红线竞速.html` 检查界面，或用 `node tools/screens.mjs` 离线验证单文件版并生成预览。
+- 安装 Node.js 后用 `npm ci` 安装依赖，用 `npm run build` 生成两个版本。`npm test` 检查跳台、近道、氮气、漂移、12 组赛制及电脑配速。安装 Chrome 后可用 `npm run mobile` 检查横屏、触控和第一人称，用 `node tools/radio.mjs` 测试各首曲目播放和切换，用 `npm run smoke -- 红线竞速.html` 检查界面，或用 `node tools/screens.mjs` 离线验证单文件版并生成预览。
 - [项目仓库](https://github.com/LingFengyuTHU/redline-3d) 的 main 分支同时保存源码和成品。GitHub Pages 从根目录的 `index.html` 发布。运行 `npm run site` 构建并逐一核对原始 PNG 后，提交构建结果并推送即可更新游戏。封面直接读取 PNG，楼宇、店铺贴图按原始字节嵌入脚本，离线版使用相同原图。
 - Three.js、Barlow Condensed 和 Rajdhani 的许可证位于 `assets`。封面 `cover.png`、商铺 `shops.png` 和写字楼 `offices.png` 使用内置 image_gen 生成，原始提示词保存在 `assets/cover-prompt.txt` 与 `assets/texture-prompts.txt`。

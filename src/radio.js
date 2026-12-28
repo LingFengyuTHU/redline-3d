@@ -3,6 +3,7 @@ import {playlist} from './playlist'
 // Decode only the selected recording. Invalidate pending requests on restart or exit.
 export class Radio {
  constructor(ctx,output,announce){
+   this.remaining=[]
    this.ctx=ctx
    this.announce=announce
    this.bass=ctx.createBiquadFilter()
@@ -16,6 +17,7 @@ export class Radio {
    this.stop()
  }
  stop(){
+   this.scene=null
    this.active=false
    this.running=false
    this.paused=false
@@ -36,15 +38,33 @@ export class Radio {
    }
    this.buffer=null
  }
- prepare(map){
+ background(scene){
+   if(this.scene===scene)return
+   this.stop()
+   const index=playlist.findIndex(song=>song.scene===scene)
+   if(index<0)return
+   this.scene=scene
+   this.active=this.running=true
+   this.select(index)
+ }
+ prepare(){
    this.stop()
    this.active=true
-   this.select(Math.max(0,playlist.findIndex(song=>song.map===map)))
+   this.next()
  }
  next(){
-   if(this.active)this.select((this.index+1)%playlist.length)
+   if(!this.active||this.scene)return
+   if(!this.remaining.length)this.remaining=playlist.map((_,i)=>i)
+   // Draw without replacement, preserving the round across restarts and map changes.
+   let pool=this.remaining.filter(i=>i!==this.lastRaceSong&&i!==this.index)
+   if(!pool.length)pool=this.remaining
+   this.select(pool[Math.floor(Math.random()*pool.length)])
  }
  async select(index){
+   if(!this.scene){
+     this.lastRaceSong=index
+     this.remaining=this.remaining.filter(i=>i!==index)
+   }
    this.clear()
    this.index=index
    const song=playlist[index]
@@ -60,7 +80,7 @@ export class Radio {
      this.buffer=buffer
      this.play()
    }catch{
-     if(!signal.aborted)this.announce('电台加载失败 · 按 N 切歌')
+     if(!this.scene&&!signal.aborted)this.announce('电台加载失败 · 按 N 切歌')
    }
  }
  play(){
@@ -69,13 +89,14 @@ export class Radio {
    s.buffer=this.buffer
    this.fade=c.createGain()
    this.fade.gain.value=0
-   this.fade.gain.setTargetAtTime(1,c.currentTime,.08)
+   this.fade.gain.setTargetAtTime(playlist[this.index].gain*(this.scene?.65:1),c.currentTime,.08)
    s.connect(this.fade).connect(this.bass)
    s.playbackRate.value=this.final?1.035:1
+   s.loop=!!this.scene
    s.onended=()=>{this.source=null;this.next()}
    s.start()
    const song=playlist[this.index]
-   this.announce('♫  '+song.title+'  ·  '+song.genre)
+   if(!this.scene)this.announce('♫  '+song.title+'  ·  '+song.genre)
  }
  mix(volume){
    const old=this.volume

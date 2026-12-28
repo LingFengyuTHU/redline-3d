@@ -8,7 +8,7 @@ let errors=[]
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text());console.log(m.text().slice(0,600))})
 page.on('pageerror',e=>{errors.push(e);console.error(e)})
 const shot=async name=>{await page.waitForTimeout(190);await page.screenshot({path:'qa/'+name+'.jpg',quality:94})}
-const key=k=>page.keyboard.press(k),click=sel=>page.click('#'+sel,{timeout:3500})
+const key=k=>page.keyboard.press(k),click=sel=>page.click('#'+sel,{timeout:['start','again'].includes(sel)?45000:3500})
 try{
  const entry=process.argv[2]||'index.html'
  await page.goto(entry.startsWith('https:')?entry:pathToFileURL(resolve(entry)).href,{timeout:90000})

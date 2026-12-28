@@ -45,7 +45,7 @@ function menu(){
  $('#laps span').textContent=prefs.laps+' 圈'
  $('#sound').innerHTML=icon(prefs.sound?'volume':'mute')
  $('#sound').setAttribute('aria-pressed',!!prefs.sound)
- sound.set(prefs.sound);sound.mix(prefs)
+ sound.set(prefs.sound);sound.mix(prefs);updateTheme()
  save()
 }
 const showers=$('#showers'),ctx=showers.getContext('2d')
@@ -96,6 +96,28 @@ bind('harbor',()=>{prefs.map=0;menu()})
 bind('coast',()=>{prefs.map=1;menu()})
 bind('rival',()=>{prefs.difficulty=(prefs.difficulty+1)%3;menu()})
 bind('guide',()=>dialog('guide'));bind('config',()=>dialog('settings'));bind('stop',pause)
+let themeEnabled=true
+const theme=playlist.find(song=>song.scene==='home')
+$('#theme span').innerHTML=theme.title+'<small>'+theme.genre+'</small>'
+function updateTheme(){
+ if(phase!=='home')return
+ const enabled=themeEnabled&&prefs.sound&&prefs.music>0
+ if(enabled)sound.radio?.background('home')
+ else sound.radio?.stop()
+ const active=enabled&&!!sound.radio
+ $('#theme i').textContent=active?'❚❚':'▶'
+ $('#theme').setAttribute('aria-pressed',String(active))
+ $('#theme').setAttribute('aria-label',(active?'停止':'播放')+'主界面音乐 '+theme.title)
+}
+bind('theme',()=>{
+ themeEnabled=$('#theme').getAttribute('aria-pressed')!=='true'
+ if(themeEnabled){
+   prefs.sound=true
+   if(!prefs.music)prefs.music=70
+   audio();menu()
+ }
+ updateTheme()
+})
 function nextSong(){
  if(!prefs.music||!prefs.sound)return toast('电台静音中 · 请在设置中开启声音和音乐')
  sound.radio?.next()
@@ -104,7 +126,8 @@ bind('nextSong',nextSong)
 bind('start',start);bind('switchView',cycleView)
 document.addEventListener('click',ev=>{
  if(!ev.target.closest('button'))return
- audio();sound.pip(873,.064,.064,510)
+ audio();updateTheme()
+ sound.pip(873,.064,.064,510)
 })
 function btn(id,text,primary=false){return '<button id="'+id+'" class="'+(primary?'primary':'action')+'">'+text+'</button>'}
 function hideDialog(){modal='';show('shade',false);$('#dialog').innerHTML=''}
@@ -150,8 +173,8 @@ function dialog(type){
    html+='<p>手机开赛自动横屏，点相机切换视角。单人可用任一组按键。双人共用键盘，P1 在左，P2 在右。提前减速，入弯时向弯内转向并点刹，保持转向即可漂移回能。</p><p>氮气存两格。每满一格，点按一次可加速约 2 秒。尾流、刹车、贴车超越和漂移都能充能。蓝色氮气瓶补半格。</p><p>沿橙色跳台飞跃，穿过青色门走近道。红色发卡弯提示闪烁时，注意建议入弯速度。</p><p>Esc 暂停　 C 跟车 / 第一人称　 F 全屏　 M 声音　 N 电台下一首</p>'+btn('ok','知道了',true)
    actions.ok=back
  }else if(type==='radio'){
-   title='赛道电台';en='REDLINE FM'
-   html=playlist.map((song,i)=>{
+   title='车载电台';en='REDLINE FM'
+   html='<p>随机播放 · 每轮 '+playlist.length+' 首　点击曲目立即播放</p>'+playlist.map((song,i)=>{
      const id='station'+i
      actions[id]=()=>{
        if(!prefs.sound)toggleSound()
@@ -162,7 +185,7 @@ function dialog(type){
    }).join('')
  }else if(type==='pause'){
    title='比赛暂停';en='PAUSED'
-   html=btn('go','继续比赛',true)+btn('radio','♫　'+(prefs.music&&prefs.sound?playlist[sound.radio?.index??0].title:'电台已静音')+'　›')+btn('again','重新开始')+btn('photoMode','拍照模式')+btn('help','操作指南')+btn('settings','比赛设置')+btn('leave','返回主菜单')
+   html=btn('go','继续比赛',true)+btn('radio','♫  车载电台　'+(prefs.music&&prefs.sound?playlist[sound.radio?.index??0].title:'电台已静音')+'　›')+btn('again','重新开始')+btn('photoMode','拍照模式')+btn('help','操作指南')+btn('settings','比赛设置')+btn('leave','返回主菜单')
    Object.assign(actions,{go:resume,radio:()=>dialog('radio'),again:start,photoMode:openPhoto,leave:home,help:()=>dialog('guide'),settings:()=>dialog('settings')})
  }else if(type==='results'){
    const winner=race.winner
@@ -185,12 +208,13 @@ function dialog(type){
    slider.oninput=()=>{
      prefs[slider.id]=slider.valueAsNumber
      slider.nextElementSibling.textContent=slider.value+'%'
-     sound.mix(prefs);save()
+     sound.mix(prefs);save();updateTheme()
    }
  }
  for(let id in actions)bind(id,actions[id])
 }
 function home(){
+ clearTimeout(timeout);show('toast',false)
  releaseScreen();layout()
  photo=null;show('photo',false)
  sound.quiet();sound.radio?.stop();hideDialog();phase='home';resetInput()
@@ -256,9 +280,10 @@ function raceEvent(type,p){
 }
 async function start(){
  if(phase==='loading')return
+ clearTimeout(timeout);show('toast',false)
  landscape();audio();sound.quiet();hideDialog();phase='loading'
  let track=tracks[prefs.map]
- sound.radio?.prepare(track.id)
+ sound.radio?.prepare()
  $('#loading strong').textContent=track.en
  show('loading');show('hud',false);showControls(0);resetInput()
  await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))
@@ -351,7 +376,7 @@ function frame(now){
     race.tick(1/120,[inputs(0),inputs(1)]);taps.clear();accumulator-=1/120
    }
    if(race.final>1.15||race.mode===2&&race.winner&&race.time-race.winner.finish>=25){
-     phase='results';showControls(0);sound.quiet();sound.radio?.stop();dialog('results');return
+     phase='results';showControls(0);sound.quiet();sound.radio?.background('results');dialog('results');return
    }
  }
  engine.draw(gameClock,dt,clamp((grid-.8)/3.2,0,1))
