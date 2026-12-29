@@ -8,7 +8,7 @@ import {Engine} from './render'
 import {Race} from './race'
 import {Sound} from './audio'
 import {hud,fmt,$} from './hud'
-const tracks=[buildTrack(0),buildTrack(1),buildTrack(2)],sound=new Sound()
+const tracks=[buildTrack(0),buildTrack(1),buildTrack(2),buildTrack(3)],sound=new Sound()
 const views=['标准跟车','近景跟车','第一人称']
 const prefs={garage:[{model:0,color:0},{model:0,color:1}],map:0,mode:1,laps:2,sound:true,music:70,effects:80,quality:mobile?1:2,view:0,difficulty:1,bests:{}}
 try{
@@ -34,10 +34,10 @@ function toast(str){
 }
 function menu(){
  tracks.forEach(t=>{
-    const tile=el(['harbor','coast','alpine'][t.id]),active=prefs.map===t.id
+    const tile=el(['harbor','coast','alpine','beijing'][t.id]),active=prefs.map===t.id
     tile.setAttribute('aria-pressed',active)
     tile.innerHTML=`<span class="level l${t.level}">${levels[t.level]}</span><i class="chosen">✓</i>
-     <strong>${t.name}</strong><small>${(t.len/1000).toFixed(2)} KM <i></i>${icon(t.id?'sun':'rain')}${t.clock}</small>`
+     ${t.edition?'<em class="edition">'+t.edition+'</em>':''}<strong>${t.name}</strong><small>${(t.len/1000).toFixed(2)} KM <i></i>${icon(t.id?'sun':'rain')}${t.clock}</small>`
  })
  show('rival',prefs.mode===1);show('local',prefs.mode===2)
  $('#rival').innerHTML='电脑对手 <b>'+['新手','标准','专家'][prefs.difficulty]+'</b>'+icon('right')
@@ -89,7 +89,7 @@ function toggleSound(){
  prefs.sound=!prefs.sound;audio();menu()
  if(phase!=='home')toast(prefs.sound?'声音已开启':'声音已关闭')
 }
-function cycleMap(dir){prefs.map=(prefs.map+dir+tracks.length)%tracks.length;menu()}
+function cycleMap(dir){const order=[0,2,1,3];prefs.map=order[(order.indexOf(prefs.map)+dir+order.length)%order.length];menu()}
 function bind(id,handler){
  el(id).onclick=e=>{el(id).blur();handler(e)}
 }
@@ -97,6 +97,7 @@ bind('sound',toggleSound);bind('fullscreen',toggleFull)
 bind('solo',()=>{prefs.mode=1;menu()})
 bind('duo',()=>{prefs.mode=2;menu()})
 bind('laps',()=>{prefs.laps=prefs.laps%3+1;menu()})
+bind('beijing',()=>{prefs.map=3;menu()})
 bind('alpine',()=>{prefs.map=2;menu()})
 bind('garage',()=>{
  modal='garage';show('shade')

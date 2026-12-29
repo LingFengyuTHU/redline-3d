@@ -32,6 +32,10 @@ export class Race{
  // The previous expert policy remains the entry level.
  rookie(p){
    const {len,bend}=this.track
+   if(p.cut){
+     const turn=clamp((p.cut.lane-p.x)*.59-p.dx*.09+p.cut.k*p.v*p.v*.048/8.6,-1,1)
+     return {turn,acc:p.v<72,brake:p.v>78,boost:false}
+   }
    let curvature=0
    for(let i=0;i<=6;i++)curvature=Math.max(curvature,Math.abs(bend(p.s+7+i*15,16)))
    let behind=clamp((this.players[0].s-p.s)*.047,-8,7)

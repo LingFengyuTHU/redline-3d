@@ -235,7 +235,7 @@ export class Engine{
    this.bikes[i].root.visible=true
    city.road.visible=false;this.rain.visible=false
    this.bikes.forEach(m=>{m.spray.visible=false})
-   if(this.day!==2){r.setRenderTarget(fx.mirror);r.clear();r.render(scene,mirrorCam)}
+   if(this.day<2){r.setRenderTarget(fx.mirror);r.clear();r.render(scene,mirrorCam)}
    city.road.visible=true;u.refl.value=fx.mirror.texture
    this.bikes.forEach((m,j)=>m.spray.visible=m.spray.material.uniforms.power.value+players[j].hit>.01)
    this.rain.visible=this.day===2?a.y>75:!this.day&&track.area(p.s)!==4

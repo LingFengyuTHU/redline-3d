@@ -299,3 +299,25 @@ kbd{font:700 13px Arial;border:1px solid #789;padding:3px 6px;border-radius:3px;
  .route small svg{display:none}.route button{padding:.45em}.route strong{font-size:1.04em}
  .route small{gap:.35em;font-size:10px}.under button{font-size:11px}
 }
+#beijing:before{background-image:url(assets/beijing.jpg)}
+.edition{font:900 max(.69em,10px) var(--font);letter-spacing:.09em;color:#ffedb0;text-shadow:0 1px 4px #241006;background:#a33925cf;padding:.13em .45em}
+.route{gap:.38em}
+.route button{padding:.48em}
+.route strong{font-size:1.03em;letter-spacing:.015em}
+.route small svg{display:none}
+.route small{gap:.35em}
+@media(max-width:1090px){
+ .route small{font-size:9px}
+ .route button{padding:.32em}
+ .level{left:.4em;top:.5em;font-size:10px;padding:.22em .4em}
+ .chosen{width:1.85em;height:1.85em;padding-left:.69em;font-size:10px}
+}
+@media(orientation:portrait){
+ .route{display:grid;grid-template-columns:1fr 1fr;gap:.45em}
+ .route button{height:min(12vh,115px);padding:.48em .7em}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .route small{display:none}
+ .route strong{font-size:11px}
+ .edition{font-size:9px}
+}

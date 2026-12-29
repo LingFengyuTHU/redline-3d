@@ -16,13 +16,20 @@
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | 落日海岸 | 🟢 简单 | 3.63 km | 2 | 3 | 2 | 15 |
 | 雪岭天路 | 🟡 进阶 | 4.61 km | 4 | 4 | 2 | 24 |
+| 京华回梦 · 北京限定 | 🟡 进阶 | 4.77 km | 4 | 5 | 2 | 23 |
 | 霓港环线 | 🔴 困难 | 6.41 km | 6 | 5 | 4 | 29 |
 
 落日海岸适合熟悉压车和起跳，远洋港后的连续发卡弯是练习漂移的好地方。霓港环线是雨夜街道赛，最小弯道半径 27 米，连续急弯之间的调整时间很短。雪岭天路从林间营地爬升约 138 米，跨过白石飞桥进入雪线，再沿北坡发卡弯下山。
 
+京华回梦采用虚构的北京秋日环线，起跑后从清华二校门中拱穿过，沿途有鸟巢、水立方、中国尊、央视总部大楼、祈年殿和中央电视塔。为竞速调整了地标间距和建筑比例。建模参考了[清华大学二校门介绍](https://www.tsinghua.edu.cn/info/1360/1397.htm)和[北京旅游网地标介绍](https://www.visitbeijing.com.cn/article/4JWBOmIkFJ1)。
+
+![北京限定赛道](预览/京华回梦.jpg)
+
 赛道难度与电脑难度可分别选择。新手沿用旧版专家的选线与控速策略。标准和专家会预判制动点、避让车流、利用近道和漂移充能，动力也逐档增强。专家更晚刹车，出弯加速更快。所有车手共用碰撞和氮气消耗规则。
 
 ## 车库
+
+![车库](预览/车库.jpg)
 
 在主菜单点「车库」选车并拖动车身旋转。双人模式用 P1、P2 标签分别选车和喷漆。选择自动保存在当前浏览器。极速为不使用氮气的平路标称值。
 
@@ -73,6 +80,6 @@
 
 - `index.html` 是分文件入口，需要保留 `assets`、`style.css` 和 `game.js`。日常游玩用单文件版即可。
 - `src` 包含车手与车辆建模、城市和赛道生成、着色器、比赛逻辑、界面和 Web Audio 合成音效。使用 Three.js 和 esbuild。
-- 安装 Node.js 后用 `npm ci` 安装依赖，用 `npm run build` 生成两个版本。`npm test` 检查跳台、近道、氮气、漂移、18 组赛制及电脑配速。安装 Chrome 后可用 `npm run mobile` 检查横屏、触控和第一人称，用 `node tools/radio.mjs` 测试各首曲目播放和切换，用 `npm run smoke -- 红线竞速.html` 检查界面，或用 `node tools/screens.mjs` 离线验证单文件版并生成预览。
+- 安装 Node.js 后用 `npm ci` 安装依赖，用 `npm run build` 生成两个版本。`npm test` 检查跳台、近道、氮气、漂移、24 组赛制及电脑配速。安装 Chrome 后可用 `npm run mobile` 检查横屏、触控和第一人称，用 `node tools/radio.mjs` 测试各首曲目播放和切换，用 `npm run smoke -- 红线竞速.html` 检查界面，或用 `node tools/screens.mjs` 离线验证单文件版并生成预览。
 - [项目仓库](https://github.com/LingFengyuTHU/redline-3d) 的 main 分支同时保存源码和成品。GitHub Pages 从根目录的 `index.html` 发布。运行 `npm run site` 构建并逐一核对原始 PNG 后，提交构建结果并推送即可更新游戏。封面直接读取 PNG，楼宇、店铺贴图按原始字节嵌入脚本，离线版使用相同原图。
 - Three.js、Barlow Condensed 和 Rajdhani 的许可证位于 `assets`。封面 `cover.png`、商铺 `shops.png` 和写字楼 `offices.png` 使用内置 image_gen 生成，原始提示词保存在 `assets/cover-prompt.txt` 与 `assets/texture-prompts.txt`。
