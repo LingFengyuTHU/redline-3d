@@ -1,7 +1,7 @@
 import {buildTrack,clamp} from '../src/track.js'
 import {Race} from '../src/race.js'
 import assert from 'node:assert/strict'
-for(let map of [0,1]){
+for(let map of [0,1,2]){
  const track=buildTrack(map)
  assert.ok(track.len>3000)
  assert.deepEqual(track.at(0),track.at(track.len))

@@ -264,3 +264,38 @@ kbd{font:700 13px Arial;border:1px solid #789;padding:3px 6px;border-radius:3px;
 .mobile #theme small{font-size:10px}
 @media(orientation:portrait){#theme{bottom:max(1vh,var(--bottom,0px));right:50%;transform:translateX(50%);white-space:nowrap}#theme small{display:none}}
 .mobile #toast{max-width:88%;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#alpine:before{background-image:url(assets/alpine.jpg)}
+.route button{min-width:0;padding:.65em}
+.route small{font-size:max(.83em,10px);gap:.23em}
+.route small i{display:none}
+.route strong{font-size:1.16em}
+#garage{color:var(--cyan)}
+#dialog.workshop{width:min(900px,95vw);padding:22px 26px;overflow:auto}
+.bay{display:grid;grid-template-columns:1.52fr 1fr;gap:22px}
+.stand{position:relative;min-height:200px;isolation:isolate;background:radial-gradient(ellipse at 50% 80%,#597186,#162436 52%,#070f1a);overflow:hidden}
+.stand:before{content:'';position:absolute;inset:68% 8% 8%;background:radial-gradient(ellipse,#02050ade,transparent 67%);z-index:-1}
+.stand em{position:absolute;bottom:10px;right:16px;font:12px var(--font);color:#c0cfdf;pointer-events:none}
+#model{position:absolute;inset:0;touch-action:none;cursor:grab}
+.drivers{position:absolute;top:10px;left:10px;display:flex}
+.drivers button,.models button{background:#020b18aa;border:1px solid var(--hair);padding:.47em .71em}
+.models,.swatches{display:flex;gap:6px}
+#dialog .models button{flex:1;flex-direction:column;gap:1px;font-size:13px;padding:.5em 0}
+.models b{font:italic 900 20px Drive}
+.workshop button[aria-pressed=true]{background:#cf1634;border-color:#ff4265}
+.stats{margin:16px 0 12px}
+.stats div{display:flex;align-items:center;font-size:13px;color:#b3c3d6;margin:10px 0;gap:14px}
+.stats i{flex:1;background:linear-gradient(90deg,var(--cyan) var(--pct),#ffffff20 var(--pct));height:5px}
+.stats b{min-width:73px;text-align:right;color:white}
+.finish{font-size:13px;margin-bottom:8px}
+.swatches button{flex:1;padding:3px;border:1px solid transparent}
+.swatches span{width:100%;height:26px;font-size:0}
+.workshop .swatches button[aria-pressed=true]{background:transparent;border-color:white}
+@media(max-width:670px) and (orientation:portrait){.bay{grid-template-columns:1fr;gap:10px}.stand{min-height:185px}}
+@media(max-height:530px){
+ #dialog.workshop{padding:9px 15px}.workshop .stats div{margin:5px 0}.workshop .stats{margin:7px 0}
+ #dialog.workshop .primary{height:35px;margin-top:5px}
+}
+@media(max-width:860px){
+ .route small svg{display:none}.route button{padding:.45em}.route strong{font-size:1.04em}
+ .route small{gap:.35em;font-size:10px}.under button{font-size:11px}
+}

@@ -4,7 +4,7 @@ import {canvasTex} from './textures'
 import {gear} from './race'
 
 // Rider-space model. The head follows the road and the bike can roll independently underneath.
-export function cockpit(day,player){
+export function cockpit(day,player,color){
  const rig=new T.Group(),chassis=new T.Group()
  rig.add(chassis);rig.visible=false
  const rear=new T.WebGLRenderTarget(448,164,{type:T.HalfFloatType})
@@ -13,7 +13,7 @@ export function cockpit(day,player){
  const {ball,box,rod,tube,add,finish}=builder()
  const paint=(color,metalness=.35,roughness=.46)=>new T.MeshStandardMaterial({color,metalness,roughness})
  const steel=paint(0x949ba3,.87,.26),black=paint(0x0b1018,.58,.34),rubber=paint(0x0a0c10,.05,.73)
- const gold=paint(0xc88229,.83,.25),shell=paint(player?0x087bd2:0xe9112f,.62,.24)
+ const gold=paint(0xc88229,.83,.25),shell=paint(color,.62,.24)
  const leather=paint(0x161b22,.12,.52),white=paint(0xbbc4cb,.29,.34)
  const live=color=>new T.MeshBasicMaterial({color:new T.Color(color).multiplyScalar(2.8)})
  const red=live(0xff1333),aqua=live(0x23dfff)

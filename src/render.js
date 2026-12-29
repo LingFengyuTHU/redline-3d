@@ -10,7 +10,7 @@ import {clamp,delta,damp,mix} from './track'
 import shops from '../assets/shops.png'
 import offices from '../assets/offices.png'
 function pose(o,p){o.position.set(p.x,p.y,p.z);o.rotation.y=p.yaw}
-function studio(day){
+export function studio(day){
  let t=canvasTex(1024,512,(c,w,h)=>{
     let gradient=c.createLinearGradient(0,0,0,512)
     for(let [x,col] of [[0,'#b7d4f1'],[.25,'#627696'],[.49,day?'#ffab66':'#233449'],[.54,'#35475a'],[1,'#080711']])gradient.addColorStop(x,col)
@@ -49,7 +49,9 @@ export class Engine{
  build(race){
    this.race=race
    const track=race.track,day=track.id
-   if(this.scene&&this.day===day){return}
+   const signature=race.players.map(p=>p.spec.code+p.paint[0]).join()
+   if(this.scene&&this.day===day&&this.signature===signature)return
+   this.signature=signature
    if(this.scene)this.dispose()
    this.day=day
    this.rigs=[]
@@ -59,14 +61,14 @@ export class Engine{
    this.items=nitroModels(scene,track)
    scene.environment=studio(day);scene.environmentIntensity=day?1.12:1.37
    scene.add(new T.HemisphereLight(day?0xffedda:0xc6e2ff,0x2e273b,day?1.48:.87))
-   let sun=new T.DirectionalLight(day?0xffb474:0xb4dfff,day?3.4:2.73)
+   let sun=new T.DirectionalLight(day===2?0xfff2da:day?0xffb474:0xb4dfff,day?3.4:2.73)
    sun.position.set(5,8,-3);scene.add(sun)
-   let rim=new T.DirectionalLight(day?0xff9758:0xff8b66,1.72)
+   let rim=new T.DirectionalLight(day===2?0x9adaff:day?0xff9758:0xff8b66,1.72)
    rim.position.set(-6,3,2);scene.add(rim)
    let fill=new T.DirectionalLight(0xe6edff,1.06)
    fill.position.set(1,1,5);scene.add(fill)
    this.bikes=race.players.map(p=>{
-    let model=makeBike(p.id,city.glowMat,day)
+    let model=makeBike(p.id,city.glowMat,day,p)
     model.spray=spray();model.root.add(model.spray)
     let lamp=model.lamp=new T.PointLight(0xcdeaff,6,5,1.63)
     model.root.add(lamp)
@@ -76,7 +78,7 @@ export class Engine{
     return model
    })
    this.cars=race.cars.map((c,i)=>{let obj=makeTraffic(city.glowMat,i);scene.add(obj);return obj})
-   this.rain=rainField();scene.add(this.rain)
+   this.rain=rainField(day===2);scene.add(this.rain)
    this.markers=[]
  }
  bakeSun(){
@@ -89,12 +91,21 @@ export class Engine{
    map.depthTexture=new T.DepthTexture(size,size/2)
    const skip=[]
    scene.traverse(o=>{
-    if(o===city.sky||o===city.road||o.material===city.glowMat){o.visible=false;skip.push(o)}
+    if(o===city.peak||o===city.sky||o===city.road||o.material===city.glowMat){o.visible=false;skip.push(o)}
    })
-   scene.overrideMaterial=new T.MeshDepthMaterial({side:T.DoubleSide})
+   const pines=[]
+   scene.traverse(o=>{
+     if(o.isInstancedMesh){
+       pines.push([o,o.material])
+       o.material=new T.MeshDepthMaterial({map:o.material.map,alphaTest:.43,side:T.DoubleSide})
+     }
+   })
+   const override=new T.MeshDepthMaterial({side:T.DoubleSide})
+   if(!pines.length)scene.overrideMaterial=override
    renderer.setRenderTarget(map);renderer.clear();renderer.render(scene,light)
    renderer.setRenderTarget(null)
-   scene.overrideMaterial.dispose();scene.overrideMaterial=null
+   override.dispose();scene.overrideMaterial=null
+   for(const [o,m] of pines){o.material.dispose();o.material=m}
    skip.forEach(o=>o.visible=true)
    let u=city.road.material.uniforms
    u.shadeMap.value=map.depthTexture;u.sunMatrix.value.multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse)
@@ -105,6 +116,7 @@ export class Engine{
    this.city.dispose();this.scene.environment.dispose()
    let dispose=new Set()
    this.scene.traverse(o=>{
+    if(o.isInstancedMesh)dispose.add(o)
     if(o.geometry)dispose.add(o.geometry)
     if(o.material){
       dispose.add(o.material)
@@ -131,7 +143,7 @@ export class Engine{
      pose(m.root,a)
      m.root.rotation.y-=clamp(p.dx/(p.v+8),-.34,.34)+p.slide*.27
      m.root.rotation.order='YXZ'
-     m.root.rotation.x=p.pitch
+     m.root.rotation.x=p.pitch+track.slope(p.s)
      m.animate(p,time)
      const lamp=Math.sin(p.s*.2244)
      m.lamp.position.set(1.6*lamp,2.86,1+lamp)
@@ -146,7 +158,11 @@ export class Engine{
      f.sparks.value=2.3*p.hit
      m.spray.visible=f.power.value+f.sparks.value>.01
    })
-   cars.forEach((c,i)=>pose(this.cars[i],track.at(c.s,c.x)))
+   cars.forEach((c,i)=>{
+     const car=this.cars[i]
+     pose(car,track.at(c.s,c.x))
+     car.rotation.order='YXZ';car.rotation.x=track.slope(c.s)
+   })
  }
  draw(time,dt,intro=0,photo=null){
   const {scene,renderer:r,fx,city,mirror:mirrorCam,race,w,h}=this,{track,players,cars,mode}=race
@@ -219,15 +235,15 @@ export class Engine{
    this.bikes[i].root.visible=true
    city.road.visible=false;this.rain.visible=false
    this.bikes.forEach(m=>{m.spray.visible=false})
-   r.setRenderTarget(fx.mirror);r.clear();r.render(scene,mirrorCam)
+   if(this.day!==2){r.setRenderTarget(fx.mirror);r.clear();r.render(scene,mirrorCam)}
    city.road.visible=true;u.refl.value=fx.mirror.texture
    this.bikes.forEach((m,j)=>m.spray.visible=m.spray.material.uniforms.power.value+players[j].hit>.01)
-   this.rain.visible=!this.day&&track.area(p.s)!==4
+   this.rain.visible=this.day===2?a.y>75:!this.day&&track.area(p.s)!==4
    const weather=this.rain.material.uniforms
    weather.clock.value=time;weather.wind.value.set(a.sn*p.v,0,a.c*p.v)
    if(first){
      if(!this.rigs[i]){
-       this.rigs[i]=cockpit(this.day,i)
+       this.rigs[i]=cockpit(this.day,i,p.paint[1])
        scene.add(this.rigs[i].rig)
      }
      const rig=this.rigs[i]
@@ -245,7 +261,7 @@ export class Engine{
        u.rear.value=true
        r.setRenderTarget(rig.rear);r.clear();r.render(scene,rear)
        u.rear.value=false
-       this.rain.visible=!this.day&&track.area(p.s)!==4
+       this.rain.visible=this.day===2?a.y>75:!this.day&&track.area(p.s)!==4
        this.bikes[i].root.visible=true
        this.bikes[1-i].root.visible=active(other)
        cars.forEach((c,j)=>this.cars[j].visible=active(c))

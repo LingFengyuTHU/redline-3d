@@ -24,7 +24,14 @@ export const routes=[
     [331,497,147],[527,118,117],[753,-52,108],[753,-324,92,88],
     [473,-324,55],[473,-212,55],[626,-212,50],[626,-107,50],[295,-107,84],
     [193,-351,82],[0,-351,97]],
-  zones:[2,5,6,8,13,15],ramps:[[3,126],[5,125],[15,108]]}
+  zones:[2,5,6,8,13,15],ramps:[[3,126],[5,125],[15,108]]},
+ {name:'雪岭天路',en:'ALPINE PASS',level:1,weather:'初雪',temp:-3,clock:'09:18',
+  areas:['松溪营地','云杉林道','白石飞桥','冰川垭口','北坡回头弯','鹿谷驿站','松溪营地'],
+  points:[[0,0],[0,304,68,79],[345,304,49],[345,404,49],[63,404,50],[63,506,50],
+    [339,506,72],[477,648,88],[710,648,69],[824,534,62],[824,168,46],[918,168,46],
+    [918,440,44],[1008,440,44],[1008,90,81],[866,-52,64],[866,-312,74,82],
+    [545,-312,65],[431,-198,66],[275,-198,59],[174,-299,54],[0,-299,65]],
+  zones:[1,5,7,9,14,20],ramps:[[0,98],[5,78],[9,131],[16,108]]}
 ]
 const straight=(p,s,x=0,y=0)=>({x:p.x-s*p.sn+x*p.c,y,z:p.z-s*p.c-x*p.sn,yaw:p.yaw,sn:p.sn,c:p.c})
 function arc(start,s,k,x=0,y=0){
@@ -69,6 +76,11 @@ export function buildTrack(id){
  const zones=route.zones.map((i,j)=>j===2?marks[i].s-(id?20:112):marks[i].end)
  const area=s=>{let d=mod(s,len);return zones.filter(z=>d>=z).length}
  const towers=[.2,.77].map(t=>mix(zones[1],zones[2],t))
+ const elevation=s=>id===2?75-69*Math.cos(TAU*s/len)+6*Math.sin(TAU*4*s/len)**2:0
+ if(id===2)for(const cut of cuts){
+   const flat=cut.at
+   cut.at=(d,x=cut.lane,y=0)=>flat(d,x,y+elevation(cut.s+d))
+ }
  const lookup=new Uint16Array(Math.ceil(len)+1)
  for(let i=0,j=0;i<lookup.length;i++){
    while(segments[j+1]?.s<=i)j++
@@ -77,6 +89,7 @@ export function buildTrack(id){
  function at(s,x=0,y=0){
    let d=mod(s,len),j=lookup[Math.floor(d)]
    if(segments[j+1]?.s<=d)j++
+   if(id===2)y+=elevation(d)
    let seg=segments[j]
    return seg.k?arc(seg.origin,d-seg.s,seg.k,x,y):straight(seg.origin,d-seg.s,x,y)
  }
@@ -123,5 +136,5 @@ export function buildTrack(id){
   return {point,line:line+'Z',branches}
  }
 
- return {...route,id,len,at,bend,area,minimap,pts,turns,ramps,cuts,pickups,onLine,zones,towers,rampAt,nextTurn}
+ return {...route,id,len,elevation,slope:s=>id===2?Math.atan((elevation(s+1)-elevation(s-1))/2):0,at,bend,area,minimap,pts,turns,ramps,cuts,pickups,onLine,zones,towers,rampAt,nextTurn}
 }

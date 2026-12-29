@@ -28,7 +28,7 @@ export function hud(race){
     <div class="spd">
       <div class="speed"><strong>000</strong><aside><b>1</b><label>KM/H</label></aside></div>
       <div class="tach"><i></i></div>
-      <div class="nitro"><span>N₂O</span><div class="tank"><i></i></div><div class="tank"><i></i></div><b>1</b></div>
+      <div class="nitro"><span>N₂O</span>${'<div class="tank"><i></i></div>'.repeat(p.spec.slots)}<b>1</b></div>
     </div>
     <div class="marker" hidden style="--team:${i?'#ff2341':'#3cbaff'}"><b>${mode===1?'CPU':i?'P1':'P2'}</b></div>
     <div class="status" hidden></div>
@@ -64,8 +64,8 @@ export function hud(race){
      marker.hidden=!m||other.finish>0
      if(m){marker.style.left=(m.x+1)*50+'%';marker.style.top=(1-m.y)*50+'%'}
      let text=p.finish?(race.rank(p)===1?'率先冲线':'完成比赛'):p.recent>race.time?'单圈  '+fmt(p.times.at(-1)):
-       p.pickup>0&&p.tank===1?'氮气已满':p.pickup>0&&!p.filled?'氮气瓶  +½ 格':p.air?'腾空飞跃':
-       p.drift?(p.tank===1?'漂移过弯':'漂移充能'):p.bonus>0?'极限超车  +18%':p.boosting?'氮气加速':
+       p.pickup>0&&p.tank===p.spec.slots/2?'氮气已满':p.pickup>0&&!p.filled?'氮气瓶  +½ 格':p.air?'腾空飞跃':
+       p.drift?(p.tank===p.spec.slots/2?'漂移过弯':'漂移充能'):p.bonus>0?'极限超车  +18%':p.boosting?'氮气加速':
        p.cut?'近道行驶':p.draft?'尾流充能':''
      if(text!==prev){msg.hidden=!text;msg.textContent=text;prev=text}
      const turn=track.nextTurn(p.s,p.cut)
@@ -75,7 +75,7 @@ export function hud(race){
      warning.hidden=p.v<8||!!p.finish||d>clamp(p.v*2.32,52,193)||d< -30
      if(!warning.hidden){
        const hairpin=!fork&&Math.abs(turn.angle)>2.45
-       const recommended=fork?0:Math.round(Math.sqrt(turn.r*(track.id?9.8:12.4)/(track.id?.093:.125))*3.6/5)*5
+       const recommended=fork?0:Math.round(Math.sqrt(p.spec.handling*turn.r*(track.id?9.8:12.4)/(track.id?.093:.125))*3.6/5)*5
        warning.className='corner '+(fork?'cut':hairpin?'hair':'turn')+(d>0&&!fork?' flash':'')
        arrows.textContent=feature.side>0?'›››':'‹‹‹'
        title.textContent=(feature.side>0?'右':'左')+(fork?'侧近道':hairpin?'发卡弯':turn.r<=50?'急弯':'弯')

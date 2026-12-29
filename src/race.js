@@ -1,3 +1,4 @@
+import {fleet,colors} from './fleet.js'
 
 import {clamp,delta,damp,rng,mod} from './track.js'
 export const BURST=2.05
@@ -6,14 +7,20 @@ const state=i=>({id:i,s:0,x:i?2:-2,v:0,dx:0,steer:0,lean:0,brake:false,boosting:
  held:false,burst:0,drift:false,slide:0,brakeTime:0,cut:null,cutCount:0,
  y:0,vy:0,pitch:0,air:false,landing:0,jumps:0,picked:new Set(),pickup:0,filled:false,used:0})
 export const rampHeight=(r,d)=>r.h*(.36*d/r.length+.64*(d/r.length)**2)
-const charge=(p,n)=>p.tank=clamp(p.tank+n,0,1)
+const charge=(p,n)=>p.tank=clamp(p.tank+n,0,p.spec.slots/2)
 const limit=(p,cut=p.cut)=>cut?cut.wide-.32:8.23
 function near(p,c,len){return delta(c.s-p.s,len)}
 export class Race{
- constructor(track,mode,laps,events=()=>{},difficulty=1){
+ constructor(track,mode,laps,events=()=>{},difficulty=1,garage=[]){
    this.track=track;this.mode=mode;this.laps=laps;this.events=events
    this.difficulty=difficulty
    this.players=[state(0),state(1)]
+   this.players.forEach((p,i)=>{
+     const pick=i>=mode?null:garage[i]
+     p.spec=fleet[pick?.model]||fleet[0]
+     p.paint=colors[pick?.color]||colors[i]
+     if(p.spec.slots===3)p.tank=1
+   })
    this.cars=[]
    this.time=0;this.final=0;this.winner=null;this.contact=0
    let random=rng(404),count=Math.round(track.len/(track.id?190:142))
@@ -154,7 +161,7 @@ export class Race{
      if(d>1.05||d< -1.05||Math.abs(item.x-p.x)>1.38)continue
      if(item.high&&(!p.air||p.y<1.28))continue
      p.picked.add(item.id)
-     charge(p,.25);p.filled=p.tank===1;p.pickup=.88;this.events('pickup',p)
+     charge(p,.25);p.filled=p.tank===p.spec.slots/2;p.pickup=.88;this.events('pickup',p)
    }
  }
  tick(dt,input){
@@ -188,16 +195,16 @@ export class Race{
      }
      p.slide=damp(p.slide,p.drift?Math.sign(p.k):0,9,dt)
      charge(p,dt*((p.boosting?0:.031)+(p.draft?.123:0)+(p.brake?.022:0)))
-     let drag=.00237*p.v*p.v
-     // Experts have a higher-output motor. All bikes share collisions, grip and the nitro budget.
-     let force=pro?19.1:robot&&this.difficulty===1?16.65:15.7
-     let a=(acc||p.boosting?force:-2)-drag+(p.boosting?13.6:0)+(p.draft?1.24:0)
+     const {top,handling,force:base}=p.spec
+     let drag=(base/15.7)*.00237*(81/top)**2*p.v*p.v
+     let force=pro?19.1:robot&&this.difficulty===1?16.65:base
+     let a=(acc||p.boosting?force:-2)-drag+(p.boosting?(p.spec.slots===3?16:13.6):0)+(p.draft?1.24:0)
      if(p.brake)a=-25-drag*.62
-     if(p.v>(pro?88:81)&&!p.boosting)a-=10
+     if(p.v>(pro?88:top)&&!p.boosting)a-=10
      if(p.air)a=Math.max(-1.2,a*.4)
-     p.acc=a;p.v=clamp(p.v+a*dt,0,97);p.peak=Math.max(p.peak,p.v)
-     p.steer=damp(p.steer,turn,turn?8.7:12,dt)
-     let steerForce=p.steer*Math.min(p.cut?8.6:13.9,1+p.v*.59)
+     p.acc=a;p.v=clamp(p.v+a*dt,0,top+16);p.peak=Math.max(p.peak,p.v)
+     p.steer=damp(p.steer,turn,(turn?8.7:12)*handling,dt)
+     let steerForce=p.steer*handling*Math.min(p.cut?8.6:13.9,1+p.v*.59)
      const load=p.cut?.048:(id?.093:.125)
      let pull=clamp(p.k*p.v*p.v*load*(p.drift?.72:1),-32,32)
      p.dx=damp(p.dx,(steerForce-pull)*Math.min(1,p.v*.16),p.air?1.5:6.32,dt)

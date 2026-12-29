@@ -108,7 +108,7 @@ export class Effects{
    renderer.render(this.panel,this.cam)
  }
 }
-export function rainField(){
+export function rainField(snow=false){
  let geo=new T.BufferGeometry(),verts=[],r=rng(452)
  for(let j=0;j<4800;j++){
    let x=r(),y=r(),z=r()
@@ -125,13 +125,14 @@ export function rainField(){
    uniform float clock,speed;
    varying float b;
    void main(){
-    vec3 d=vec3(2.3,-16.,.57);
+    vec3 d=${snow?'vec3(.9,-2.35,.47)':'vec3(2.3,-16.,.57)'};
     vec3 bounds=vec3(21.,13.,21.);
     vec3 v=(fract(position.xyz+(d*clock-cameraPosition)/bounds)-.5)*bounds;
-    v+=(d+wind)*position.w*.012;
+    v+=(d+wind)*position.w*${snow?'.002':'.012'};
+     ${snow?'v.x+=sin(clock+position.y*111.)*.28;v.y+=position.w*.028;':''}
     vec3 p=v+cameraPosition;
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
-    b=.155*(.28+position.w)*smoothstep(.01,1.,p.y)*smoothstep(.6,1.6,length(v))*(1.-smoothstep(4.,10.,length(v)));
+    b=${snow?'.61':'.155'}*(.28+position.w)*smoothstep(.01,1.,p.y)*smoothstep(.6,1.6,length(v))*(1.-smoothstep(4.,10.,length(v)));
    }`,fragmentShader:`
     precision highp float; varying float b;void main(){gl_FragColor=vec4(.57,.78,1.,b);}
    `

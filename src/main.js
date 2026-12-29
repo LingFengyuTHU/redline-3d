@@ -1,3 +1,6 @@
+import {garage} from './garage'
+import {fleet} from './fleet'
+let closeGarage,resumeUntil=0,goUntil=0
 import {playlist} from './playlist'
 import {buildTrack,clamp,levels} from './track'
 import {mobile,layout,landscape,releaseScreen,point,configureControls,showControls} from './mobile'
@@ -5,9 +8,9 @@ import {Engine} from './render'
 import {Race} from './race'
 import {Sound} from './audio'
 import {hud,fmt,$} from './hud'
-const tracks=[buildTrack(0),buildTrack(1)],sound=new Sound()
+const tracks=[buildTrack(0),buildTrack(1),buildTrack(2)],sound=new Sound()
 const views=['标准跟车','近景跟车','第一人称']
-const prefs={map:0,mode:1,laps:2,sound:true,music:70,effects:80,quality:mobile?1:2,view:0,difficulty:1,bests:{}}
+const prefs={garage:[{model:0,color:0},{model:0,color:1}],map:0,mode:1,laps:2,sound:true,music:70,effects:80,quality:mobile?1:2,view:0,difficulty:1,bests:{}}
 try{
  const old=JSON.parse(localStorage.getItem('redline.v1')||'{}')
  Object.assign(prefs,old,{bests:{}},JSON.parse(localStorage.getItem('redline.v2')||'{}'))
@@ -20,7 +23,7 @@ const keys=new Set()
 const taps=new Set()
 function resetInput(){keys.clear();taps.clear()}
 function press(key){
- if(phase==='race'&&!keys.has(key))taps.add(key)
+ if(phase==='race'&&!resumeUntil&&!keys.has(key))taps.add(key)
  keys.add(key)
 }
 let photo=null
@@ -31,7 +34,7 @@ function toast(str){
 }
 function menu(){
  tracks.forEach(t=>{
-    const tile=el(t.id?'coast':'harbor'),active=prefs.map===t.id
+    const tile=el(['harbor','coast','alpine'][t.id]),active=prefs.map===t.id
     tile.setAttribute('aria-pressed',active)
     tile.innerHTML=`<span class="level l${t.level}">${levels[t.level]}</span><i class="chosen">✓</i>
      <strong>${t.name}</strong><small>${(t.len/1000).toFixed(2)} KM <i></i>${icon(t.id?'sun':'rain')}${t.clock}</small>`
@@ -42,6 +45,7 @@ function menu(){
    el(k).classList.toggle('selected',prefs.mode===i+1)
    el(k).setAttribute('aria-pressed',prefs.mode===i+1)
  })
+ $('#garage').textContent='车库 · '+prefs.garage.slice(0,prefs.mode).map(p=>fleet[p.model].code).join(' / ')
  $('#laps span').textContent=prefs.laps+' 圈'
  $('#sound').innerHTML=icon(prefs.sound?'volume':'mute')
  $('#sound').setAttribute('aria-pressed',!!prefs.sound)
@@ -71,6 +75,7 @@ function resize(){
 function cycleView(){
  prefs.view=(prefs.view+1)%views.length
  engine.view=prefs.view
+ if(resumeUntil){engine.draw(gameClock,0);drawHUD(engine,String(tickSound))}
  save();toast(views[prefs.view])
 }
 function toggleFull(){
@@ -84,7 +89,7 @@ function toggleSound(){
  prefs.sound=!prefs.sound;audio();menu()
  if(phase!=='home')toast(prefs.sound?'声音已开启':'声音已关闭')
 }
-function cycleMap(){prefs.map=1-prefs.map;menu()}
+function cycleMap(dir){prefs.map=(prefs.map+dir+tracks.length)%tracks.length;menu()}
 function bind(id,handler){
  el(id).onclick=e=>{el(id).blur();handler(e)}
 }
@@ -92,6 +97,11 @@ bind('sound',toggleSound);bind('fullscreen',toggleFull)
 bind('solo',()=>{prefs.mode=1;menu()})
 bind('duo',()=>{prefs.mode=2;menu()})
 bind('laps',()=>{prefs.laps=prefs.laps%3+1;menu()})
+bind('alpine',()=>{prefs.map=2;menu()})
+bind('garage',()=>{
+ modal='garage';show('shade')
+ closeGarage=garage($('#dialog'),prefs,back)
+})
 bind('harbor',()=>{prefs.map=0;menu()})
 bind('coast',()=>{prefs.map=1;menu()})
 bind('rival',()=>{prefs.difficulty=(prefs.difficulty+1)%3;menu()})
@@ -130,7 +140,7 @@ document.addEventListener('click',ev=>{
  sound.pip(873,.064,.064,510)
 })
 function btn(id,text,primary=false){return '<button id="'+id+'" class="'+(primary?'primary':'action')+'">'+text+'</button>'}
-function hideDialog(){modal='';show('shade',false);$('#dialog').innerHTML=''}
+function hideDialog(){if(closeGarage){closeGarage();closeGarage=null;menu()}modal='';show('shade',false);$('#dialog').innerHTML=''}
 function back(){
  if(modal==='pause')resume()
  else if(modal==='results'||modal==='error')home()
@@ -170,7 +180,7 @@ function dialog(type){
  }else if(type==='guide'){
    title='操作指南';en='CONTROLS'
    html='<div class="keys">'+[['W','S','A D','左 Shift'],['↑','↓','← →','空格']].map((keys,i)=>'<section><b>P'+(i+1)+'</b>'+keys.map((k,j)=>'<div>'+['油门','刹车','转向','氮气'][j]+'<kbd>'+k+'</kbd></div>').join('')+'</section>').join('')+'</div>'
-   html+='<p>手机开赛自动横屏，点相机切换视角。单人可用任一组按键。双人共用键盘，P1 在左，P2 在右。提前减速，入弯时向弯内转向并点刹，保持转向即可漂移回能。</p><p>氮气存两格。每满一格，点按一次可加速约 2 秒。尾流、刹车、贴车超越和漂移都能充能。蓝色氮气瓶补半格。</p><p>沿橙色跳台飞跃，穿过青色门走近道。红色发卡弯提示闪烁时，注意建议入弯速度。</p><p>Esc 暂停　 C 跟车 / 第一人称　 F 全屏　 M 声音　 N 电台下一首</p>'+btn('ok','知道了',true)
+   html+='<p>手机开赛自动横屏，点相机切换视角。单人可用任一组按键。双人共用键盘，P1 在左，P2 在右。提前减速，入弯时向弯内转向并点刹，保持转向即可漂移回能。</p><p>不同车型可存 1 至 3 格氮气。每满一格，点按一次可加速约 2 秒。尾流、刹车、贴车超越和漂移都能充能。蓝色氮气瓶补半格。</p><p>沿橙色跳台飞跃，穿过青色门走近道。红色发卡弯提示闪烁时，注意建议入弯速度。</p><p>Esc 暂停　 H 拍照　 C 跟车 / 第一人称　 F 全屏　 M 声音　 N 电台下一首</p>'+btn('ok','知道了',true)
    actions.ok=back
  }else if(type==='radio'){
    title='车载电台';en='REDLINE FM'
@@ -185,7 +195,7 @@ function dialog(type){
    }).join('')
  }else if(type==='pause'){
    title='比赛暂停';en='PAUSED'
-   html=btn('go','继续比赛',true)+btn('radio','♫  车载电台　'+(prefs.music&&prefs.sound?playlist[sound.radio?.index??0].title:'电台已静音')+'　›')+btn('again','重新开始')+btn('photoMode','拍照模式')+btn('help','操作指南')+btn('settings','比赛设置')+btn('leave','返回主菜单')
+   html=btn('go','继续比赛',true)+btn('radio','♫  车载电台　'+(prefs.music&&prefs.sound?playlist[sound.radio?.index??0].title:'电台已静音')+'　›')+btn('again','重新开始')+btn('photoMode','拍照模式　H')+btn('help','操作指南')+btn('settings','比赛设置')+btn('leave','返回主菜单')
    Object.assign(actions,{go:resume,radio:()=>dialog('radio'),again:start,photoMode:openPhoto,leave:home,help:()=>dialog('guide'),settings:()=>dialog('settings')})
  }else if(type==='results'){
    const winner=race.winner
@@ -262,7 +272,10 @@ function pause(){
 }
 function resume(){
  if(phase!=='paused')return
- audio();sound.radio?.pause(false);hideDialog();resetInput();phase=grid>0?'grid':'race'
+ audio();hideDialog();resetInput()
+ phase='race';grid=0;tickSound=4
+ engine.draw(gameClock,0,0);drawHUD(engine,'3')
+ resumeUntil=performance.now()+3000
  showControls(race.mode)
  lastFrame=performance.now()
 }
@@ -288,12 +301,12 @@ async function start(){
  show('loading');show('hud',false);showControls(0);resetInput()
  await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))
  try{
-   race=new Race(track,prefs.mode,prefs.laps,raceEvent,prefs.difficulty)
+   race=new Race(track,prefs.mode,prefs.laps,raceEvent,prefs.difficulty,prefs.garage)
    if(!engine)engine=new Engine($('#world'))
    await engine.ready
    engine.view=prefs.view;engine.build(race)
    scale=1;slow=0;resize()
-   grid=4;gameClock=0;accumulator=0;tickSound=5;lastTick=0
+   resumeUntil=goUntil=0;grid=4;gameClock=0;accumulator=0;tickSound=5;lastTick=0
    drawHUD=hud(race)
    engine.draw(0,1,1);drawHUD(engine,'')
    show('home',false);show('world');show('hud')
@@ -324,8 +337,11 @@ window.addEventListener('keydown',e=>{
  if(key==='KeyM'){toggleSound();return}
  if(key==='KeyF'){toggleFull();return}
  if(photo){
-   if(key==='Escape'||key==='KeyP')el('closePhoto').click()
+   if(key==='Escape'||key==='KeyP'||key==='KeyH')el('closePhoto').click()
    return
+ }
+ if(key==='KeyH'&&(phase==='race'||phase==='grid'||modal==='pause')){
+   pause();openPhoto();return
  }
  if(key==='Escape'||key==='KeyP'){
    if(modal)back()
@@ -339,7 +355,7 @@ window.addEventListener('keydown',e=>{
  }
  if(phase==='home'){
    if(key==='Enter')start()
-   if(key==='ArrowLeft'||key==='ArrowRight')cycleMap()
+   if(key==='ArrowLeft'||key==='ArrowRight')cycleMap(key==='ArrowLeft'?-1:1)
    if(key==='Digit1'||key==='Digit2'){prefs.mode=Number(key.slice(-1));menu()}
  }else if(phase==='grid'||phase==='race'){
    if(key==='KeyN')nextSong()
@@ -359,6 +375,17 @@ function frame(now){
    return
  }
  if(phase!=='race'&&phase!=='grid')return
+ if(resumeUntil){
+   const left=Math.ceil((resumeUntil-now)/1000)
+   lastFrame=now
+   if(left>0){
+     if(tickSound!==left){tickSound=left;sound.pip(664,.19,.14);drawHUD(engine,String(left))}
+     return
+   }
+   resumeUntil=0;goUntil=now+780
+   sound.pip(1328,.19,.38);sound.radio?.pause(false)
+   return
+ }
  if(now-lastFrame<7.25)return
  let elapsed=Math.max(0,(now-lastFrame)/1000),dt=Math.min(.12,elapsed)
  lastFrame=now
@@ -382,7 +409,7 @@ function frame(now){
  engine.draw(gameClock,dt,clamp((grid-.8)/3.2,0,1))
  if(now-lastTick>15){
    sound.play(race,grid);lastTick=now
-   let word=grid>3?'':grid>0?String(Math.ceil(grid)):race.time<.93?'GO!':''
+   let word=grid>3?'':grid>0?String(Math.ceil(grid)):now<goUntil||race.time<.93?'GO!':''
    drawHUD(engine,word)
    if(race.mode===2&&race.winner&&!race.final){
      let remaining=Math.ceil(25-(race.time-race.winner.finish))

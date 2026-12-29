@@ -141,9 +141,9 @@ function afterburn(){
  obj.quaternion.setFromUnitVectors(Y,V(.04,.42,1).normalize())
  return obj
 }
-export function makeBike(player,glowMat,day){
- const primary=player?0x1198ff:0xf00e26
- let body=metal(player?0x0875d6:0xdce5f1,.54,.19),accent=metal(primary,.38,.21),trim=metal(player?0xecf7ff:0xc10b19,.35,.22)
+export function makeBike(player,glowMat,day,{spec,paint},preview=false){
+ const [,base,primary]=paint,fast=spec.code==='V12',nimble=spec.code==='S6',electric=spec.code==='E3'
+ let body=metal(base,.54,.19),accent=metal(primary,.38,.21),trim=metal(primary,.35,.22)
  let frame=metal(0x1d2130,.68,.24),carbon=metal(0x101218,.36,.31),alloy=metal(0x898c99,.84,.222)
  let chrome=metal(0xdbdcea,.93,.16),brass=metal(0xd99c3a,.83,.24),black=metal(0x06070c,.08,.48)
  let fabric=metal(0x12141f,.14,.46),leather=metal(0x191a22,.22,.31),white=metal(0xd5dce1,.13,.298),rubber=makeRubber()
@@ -157,7 +157,11 @@ export function makeBike(player,glowMat,day){
  const root=new T.Group(),lean=new T.Group(),wheels=[]
  root.add(lean)
  for(let front of [false,true]){
-   let wheel=builder(),z=front?-.712:.706,h=front?.318:.336,w=front?.068:.112
+   let wheel=builder(),z=front?-.712:.706,h=front?.318:.336,w=front?.068:fast?.143:nimble?.096:.112
+   if(electric||fast&&!front){
+     wheel.add(carbon,new T.CylinderGeometry(.206,.206,w*1.51,52).rotateZ(Math.PI/2))
+     for(let s of [-1,1])wheel.ring(accent,s*w*.8,0,0,.178,.009)
+   }
    wheel.add(rubber,tire(h,w))
    let rim=new T.CylinderGeometry(.215,.215,w*1.58,52,1,true).rotateZ(Math.PI/2)
    wheel.add(frame,rim)
@@ -218,21 +222,23 @@ export function makeBike(player,glowMat,day){
  for(let h of [.29,.4])rod(alloy,[-.129,h,.164],[-.128,h+.002,.703],.008)
  // Brushed titanium exhaust, tapered carbon cap and recessed outlet
  let end=(z)=>[.253+.046*(z-.21),.19+(z-.21)*.422,z]
+ if(!electric){
  for(let [a,z,m,r,w] of [[.2,.36,alloy,.052,.051],[.36,.436,chrome,.052,.094],[.436,.894,alloy,.094,.096],[.894,.983,carbon,.096,.077],[.983,1.002,chrome,.071,.069],[1.002,1.006,black,.056,.056]]){
    rod(m,end(a),end(z),r,w,27)
  }
  for(let z of [.425,.491,.786,.895])rod(chrome,end(z),end(z+.016),.097,.097,28)
  for(let z of [.454,.823])rod(frame,end(z),end(z+.008),.098,.098,28)
 
+ }
  // Sculpted tank, nose, windshield, twin side fairings, undertray
  const shell=(m,p,e)=>add(m,hull(p,32,e))
  shell(body,[[-.59,.81,.002,.003],[-.514,.819,.16,.11],[-.38,.842,.23,.145],[-.24,.849,.255,.158],[-.11,.848,.233,.141],[.042,.787,.151,.072],[.107,.77,.02,.012]])
  shell(carbon,[[-1.003,.768,.016,.024],[-.89,.808,.182,.06],[-.667,.854,.252,.133],[-.548,.829,.223,.094],[-.4,.806,.087,.067]])
- shell(glass,[[-.899,.86,.108,.018],[-.707,.962,.191,.042],[-.56,1.06,.188,.048],[-.461,1.104,.144,.012]])
+ if(!nimble)shell(glass,[[-.899,.86,.108,.018],[-.707,.962,.191,.042],[-.56,1.06,.188,.048],[-.461,1.104,.144,.012]])
  for(let s of [-1,1]){
    const panel=(m,p)=>shell(m,p.map(([z,y,w,h,x])=>[z,y,w,h,x*s]),.62)
    panel(body,[[-.99,.801,.01,.02,.04],[-.808,.839,.103,.076,.155],[-.711,.803,.077,.13,.208],[-.532,.741,.076,.161,.233],[-.359,.647,.05,.209,.24],[-.159,.53,.008,.177,.24]])
-   panel(body,[[-.563,.474,.02,.036,.152],[-.389,.396,.073,.182,.195],[-.218,.253,.053,.119,.202],[.165,.199,.026,.072,.177],[.342,.177,.01,.011,.15]])
+   if(!nimble)panel(body,[[-.563,.474,.02,.036,.152],[-.389,.396,.073,.182,.195],[-.218,.253,.053,.119,.202],[.165,.199,.026,.072,.177],[.342,.177,.01,.011,.15]])
    panel(trim,[[-.864,.845,.009,.003,.217],[-.808,.84,.012,.011,.258],[-.712,.812,.012,.021,.284],[-.537,.773,.012,.031,.309],[-.36,.71,.01,.028,.288],[-.21,.635,.007,.002,.258]])
    panel(carbon,[[-.672,.76,.006,.003,.302],[-.53,.659,.012,.065,.31],[-.385,.58,.01,.106,.293],[-.256,.475,.009,.045,.263],[-.238,.459,.008,.002,.257]])
    for(let j=0;j<4;j++)tube(frame,[[s*.314,.674-j*.013,-.528],[s*.305,.651-j*.028,-.436],[s*.292,.637-j*.039,-.37]],.0072)
@@ -257,6 +263,37 @@ export function makeBike(player,glowMat,day){
    tube(lens,pts,.022);tube(led,pts.map(([x,y,z])=>[x,y+.004,z+.017]),.008)
    tube(lens,[[s*.216,1.011,.929],[s*.198,1.005,1.014],[s*.179,.937,.97]],.011)
  }
+ if(fast){
+   shell(body,[[.77,.938,.19,.09],[1.03,1.01,.22,.087],[1.25,1.046,.073,.046],[1.33,1.05,.012,.012]])
+   for(let s of [-1,1]){
+     box(carbon,s*.351,.718,-.641,.32,.025,.21,.13,.12*s)
+     box(body,s*.49,.756,-.641,.022,.092,.21,.13)
+     rod(led,[s*.04,1.039,1.28],[s*.22,1.04,1.02],.013)
+     rod(carbon,[s*.14,.87,.79],[s*.253,1.115,1.024],.021)
+   }
+   box(trim,0,1.126,1.032,.69,.023,.123,-.18)
+ }else if(nimble){
+   rod(carbon,[0,.795,-.787],[0,.795,-.941],.133,.121,32)
+   rod(head,[0,.795,-.942],[0,.795,-.95],.094,.094,32)
+   for(let s of [-1,1]){
+     rod(trim,[s*.249,.633,-.32],[s*.231,.41,.118],.026)
+     rod(trim,[s*.231,.41,.118],[s*.197,.757,.391],.026)
+     rod(alloy,[s*.16,.723,.53],[s*.224,.852,1.04],.058,.079)
+     rod(black,[s*.224,.852,1.04],[s*.227,.857,1.058],.061)
+     rod(led,[s*.07,1.02,1.064],[s*.172,1.02,1.045],.016)
+   }
+ }else if(electric){
+   const neon=luminous(primary,2.1)
+   for(let s of [-1,1]){
+     box(body,s*.213,.424,.014,.075,.322,.437,.16)
+     for(let j=0;j<6;j++)box(carbon,s*.254,.41+j*.025,.021,.018,.012,.29,.15)
+     shell(body,[[.43,.48,.024,.04,s*.195],[.66,.583,.085,.14,s*.233],[.89,.677,.071,.115,s*.237],[1.044,.738,.049,.059,s*.23]])
+     rod(neon,[s*.26,.524,.523],[s*.278,.761,1.03],.016)
+     rod(neon,[s*.214,.949,.953],[s*.227,.679,1.01],.012)
+   }
+   box(led,0,1.03,1.07,.417,.024,.018)
+ }
+ if(!preview){
  // Pilot's racing leathers, ankle sliders, boots and knee armor
  ball(fabric,0,.894,.275,.219,.135,.194,-.24)
  for(let s of [-1,1]){
@@ -321,12 +358,14 @@ export function makeBike(player,glowMat,day){
  }
  ball(frame,0,1.498,-.135,.147,.022,.076,.15)
  box(white,0,1.462,-.095,.071,.018,.009)
+ }
  lean.add(finish())
+ if(preview)return {root}
  const g=new Batch()
  g.flare({x:0,y:.99,z:1.12},rgb(0xff0018,1.06),1.17,.52)
  g.flare({x:0,y:.99,z:1.12},rgb(0xff0010,1.6),1.98,.101)
  const glow=g.mesh(glowMat);lean.add(glow)
- let flame=afterburn();flame.position.set(...end(1.006));lean.add(flame)
+ let flame=afterburn();flame.position.set(...(electric?[0,.86,1.04]:end(1.006)));lean.add(flame)
  return {root,lean,wheels,animate(p,time){
    wheels.forEach(w=>w.rotation.x=-p.s*3.08)
    lean.rotation.z=-p.lean;lean.position.y=.21*(1-Math.cos(p.lean))

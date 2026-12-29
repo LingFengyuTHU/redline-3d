@@ -148,7 +148,7 @@ export function nitroModels(scene,track){
    let point=track.onLine(item.s,item.x,item.high?2.92:1.19,item.cut)
    obj.position.set(point.x,point.y,point.z);obj.rotation.y=point.yaw;scene.add(obj)
    const base=new T.Mesh(new T.RingGeometry(.73,.84,40),led)
-   base.rotation.x=-Math.PI/2;base.position.set(point.x,.051,point.z);scene.add(base)
+   base.rotation.order="YXZ";base.rotation.y=point.yaw;base.rotation.x=-Math.PI/2+track.slope(item.s);base.position.set(point.x,track.elevation(item.s)+.051,point.z);scene.add(base)
    return {obj,item,base,point}
  })
  return (p,time)=>{
