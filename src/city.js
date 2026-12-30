@@ -1,3 +1,4 @@
+import {shanghai} from './shanghai'
 import {beijing} from './beijing'
 import {alpine} from './alpine'
 import * as T from 'three'
@@ -33,11 +34,11 @@ function freight(){
  })
 }
 export function createCity(scene,track,noise,facades){
- const {len,at,area}=track,day=+!!track.id
+ const {len,at,area}=track,day=+!track.night
  const rand=rng(142+day),pick=a=>a[Math.floor(rand()*a.length)]
- const fogCol=new T.Color(track.id===2?0xb1cada:track.id===3?0xe8c6a1:day?0xffaa7b:0x31516a)
+ const fogCol=new T.Color(track.id===4?0x372b55:track.id===2?0xb1cada:track.id===3?0xe8c6a1:day?0xffaa7b:0x31516a)
  scene.fog=new T.FogExp2(fogCol,day?.004:.006)
- const tex=[signs(day),banners(day),glass(day),freight()]
+ const tex=[signs(day,track.id===4),banners(day),glass(day),freight()]
  const {sceneMat,glowMat}=townMaterials(day,tex[0],tex[1],tex[2],fogCol,noise,facades,tex[3])
  const road=roadMesh(track,noise,fogCol),sky=skyMesh(track.id,noise,fogCol)
  scene.add(road,sky)
@@ -48,6 +49,10 @@ export function createCity(scene,track,noise,facades){
  if(track.id>=2){
    const start=(batch,lights)=>{
      b=batch;g=lights;gantry(11,32)
+   }
+   if(track.id===4){
+     const set=shanghai(scene,track,sceneMat,glowMat,start,noise)
+     return {sky,road,glowMat,update:set.update,dispose(){tex.forEach(t=>t.dispose());set.dispose()}}
    }
    const peak=track.id===2?alpine(scene,track,noise,fogCol,sceneMat,glowMat,start):beijing(scene,track,sceneMat,glowMat,start)
    return {sky,peak,road,glowMat,update(){},dispose(){tex.forEach(t=>t.dispose())}}

@@ -8,7 +8,7 @@ export const levels=['简单','进阶','困难']
 // Control points in metres [east, north, fillet radius, extra setback for a bypass].
 // Each rounded corner has exact entry/exit tangents, even in a 180-degree switchback.
 export const routes=[
- {name:'霓港环线',en:'NEON HARBOR',level:2,weather:'大雨',temp:13,clock:'23:46',
+ {name:'霓港环线',night:true,en:'NEON HARBOR',level:2,weather:'大雨',temp:13,clock:'23:46',
   areas:['中央通','金融街','海峡大桥','东岸码头','湾岸隧道','星野町','中央通'],
   points:[[0,0],[0,355,46,100],[375,355,32],[375,421,32],[60,421,36],[60,495,36],
     [427,495,43],[492,560,46],[572,560,38],[637,625,47],[1080,625,43,100],
@@ -38,7 +38,16 @@ export const routes=[
     [981,367,68],[981,140,61],[857,140,61],[857,296,50],[745,296,50],
     [745,-141,72,91],[1056,-141,57],[1056,-361,74],[669,-361,89],[533,-497,92],
     [252,-497,52],[252,-391,52],[434,-391,47],[434,-292,47],[0,-292,87]],
-  zones:[1,3,4,10,14,19],ramps:[[1,28],[3,313],[9,144],[12,110],[18,142]]}
+  zones:[1,3,4,10,14,19],ramps:[[1,28],[3,313],[9,144],[12,110],[18,142]]},
+ {name:'魔都夜航',en:'SHANGHAI NOCTURNE',level:2,weather:'雨后',temp:19,clock:'20:18',edition:'上海限定',night:true,
+  areas:['浦江飞渡','陆家嘴','世纪大道','杨浦大桥','外滩钟楼','豫园灯市','南京东路','浦江飞渡'],
+  points:[[0,0],[0,442,48,96],[398,442,31],[398,506,31],[116,506,30],[116,568,30],
+    [420,568,45],[509,657,38],[660,657,36],[660,732,36],[365,732,32],[365,798,32],
+    [879,798,48,94],[879,575,34],[781,477,53],[781,387,42],[707,313,48],
+    [707,-4,47,83],[224,-4,32],[224,-71,32],[512,-71,37],[512,-148,37],[332,-148,36],
+    [252,-228,52],[252,-440,42,82],[-131,-440,31],[-131,-375,31],[69,-375,28],
+    [69,-317,28],[-213,-317,44],[-276,-254,39],[-276,-135,35],[-209,-68,36],[0,-68,36]],
+  zones:[1,6,16,17,21,24,33],ramps:[[0,149],[5,71],[11,113],[17,161],[24,155],[28,70]]}
 ]
 const straight=(p,s,x=0,y=0)=>({x:p.x-s*p.sn+x*p.c,y,z:p.z-s*p.c-x*p.sn,yaw:p.yaw,sn:p.sn,c:p.c})
 function arc(start,s,k,x=0,y=0){
@@ -66,7 +75,7 @@ export function buildTrack(id){
      const span=p.extra*2+length,start=len-p.extra,radius=p.r+p.extra
      if(Math.abs(Math.abs(angle)-Math.PI/2)>.001||gap<p.extra)throw Error('Invalid bypass '+i)
      const origin=straight(entry,-p.extra),lane=side*6.45
-     const cut={s:start,end:start+span,side,span,lane,r:radius,wide:id?2.39:2.18,
+     const cut={s:start,end:start+span,side,span,lane,r:radius,wide:route.level===2?2.18:2.39,
        length:(radius-6.45)*Math.abs(angle),k:side/(radius-6.45)}
      cut.at=(offset,x=lane,y=0)=>arc(origin,offset/span*radius*Math.abs(angle),side/radius,x,y)
      cuts.push(cut)
@@ -82,6 +91,9 @@ export function buildTrack(id){
  const ramps=route.ramps.map(([i,offset])=>({s:marks[i].end+offset,length:14,w:2.22,h:1.42}))
  const zones=route.zones.map((i,j)=>j===2?marks[i].s-(id?20:112):marks[i].end)
  const area=s=>{let d=mod(s,len);return zones.filter(z=>d>=z).length}
+ const hard=route.level===2
+ const grip=hard?.125:.093
+ const tunnel=s=>id===0&&area(s)===4
  const towers=[.2,.77].map(t=>mix(zones[1],zones[2],t))
  const elevation=s=>id===2?75-69*Math.cos(TAU*s/len)+6*Math.sin(TAU*4*s/len)**2:0
  if(id===2)for(const cut of cuts){
@@ -143,5 +155,5 @@ export function buildTrack(id){
   return {point,line:line+'Z',branches}
  }
 
- return {...route,id,len,elevation,slope:s=>id===2?Math.atan((elevation(s+1)-elevation(s-1))/2):0,at,bend,area,minimap,pts,turns,ramps,cuts,pickups,onLine,zones,towers,rampAt,nextTurn}
+ return {...route,id,len,hard,grip,tunnel,elevation,slope:s=>id===2?Math.atan((elevation(s+1)-elevation(s-1))/2):0,at,bend,area,minimap,pts,turns,ramps,cuts,pickups,onLine,zones,towers,rampAt,nextTurn}
 }

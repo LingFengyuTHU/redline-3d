@@ -321,3 +321,25 @@ kbd{font:700 13px Arial;border:1px solid #789;padding:3px 6px;border-radius:3px;
  .route strong{font-size:11px}
  .edition{font-size:9px}
 }
+#shanghai:before{background-image:url(assets/shanghai.jpg);background-position:42% 50%}
+#shanghai .edition{color:#fff0fc;background:#9c145be6}
+@media(orientation:landscape){
+ .route button{padding:.34em}
+ .level{left:.44em;top:.52em}
+ .route small{font-size:max(.72em,9px);gap:.32em}
+ .route strong{font-size:max(.96em,11px)}
+ .route .chosen{width:1.78em;height:1.78em;padding:.085em 0 0 .64em;font-size:11px}
+}
+@media(orientation:landscape) and (max-width:1150px){
+ .route small{display:none}
+ .route{gap:3px}
+ .route strong{font-size:11px;letter-spacing:0}
+ .route .edition{font-size:9px;white-space:nowrap;letter-spacing:0;padding:.13em .24em}
+ .route button{padding:.27em}
+ .route .level{font-size:9px}
+}
+@media(orientation:portrait){
+ .route{grid-template-columns:repeat(6,1fr)}
+ .route button{grid-column:span 2}
+ #beijing,#shanghai{grid-column:span 3}
+}

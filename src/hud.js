@@ -75,7 +75,7 @@ export function hud(race){
      warning.hidden=p.v<8||!!p.finish||d>clamp(p.v*2.32,52,193)||d< -30
      if(!warning.hidden){
        const hairpin=!fork&&Math.abs(turn.angle)>2.45
-       const recommended=fork?0:Math.round(Math.sqrt(p.spec.handling*turn.r*(track.id?9.8:12.4)/(track.id?.093:.125))*3.6/5)*5
+       const recommended=fork?0:Math.round(Math.sqrt(p.spec.handling*turn.r*(track.hard?12.4:9.8)/track.grip)*3.6/5)*5
        warning.className='corner '+(fork?'cut':hairpin?'hair':'turn')+(d>0&&!fork?' flash':'')
        arrows.textContent=feature.side>0?'›››':'‹‹‹'
        title.textContent=(feature.side>0?'右':'左')+(fork?'侧近道':hairpin?'发卡弯':turn.r<=50?'急弯':'弯')

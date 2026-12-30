@@ -10,10 +10,10 @@ export function canvasTex(w,h,draw,repeat=false){
  return t
 }
 export const tones=['#ff143e','#00beff','#ff5822','#ff194b','#7e57ff','#07b8e8','#f53282','#ff2831','#ff781b','#00bcac','#2173ff','#ffb84c']
-export function signs(day){
+export function signs(day,shanghai=false){
  let r=rng(45)
- const names=day?['COSTA','MOTEL','OASIS','MARINA','ZONA','SOL','PLAZA','HOTEL','MERCADO','CINEMA','24H','TURBO','VISTA','AZUL','CARS','PALMA']:['電脳街','深夜食堂','楽園','音楽館','星河','カラオケ','極速','居酒屋','珈琲','東光銀行','大都会','天際線','中華料理','空中庭園','花火','湾岸通']
- const shops=day?['SUNSET GARAGE','COSTA SOL','EL MAR','MARINA','CASA DEL SOL','CORSA','MIRAGE','BAR PLAZA','CAFE 86','AZUL','SUPER OCTANE','VILLA PALMA','TORO','OCEAN CLUB','PIZZA','DOS CARAS']:['光速電機','NIGHT / SHIFT','一番拉麺','SHINSEI','東京レコード','K  MOTORS','星野百貨','麺屋 玄','RUSH 24','居酒屋　夜風','SPEED LAB','北辰証券','太陽光学','AKARI','焼肉　銀座','NEON CLUB']
+ const names=shanghai?['夜上海','南京东路','海上花','金陵','豫园','魔都','浦江','百乐门','老饭店','上海','外滩','海派','申城','弄堂','弄潮','里弄']:day?['COSTA','MOTEL','OASIS','MARINA','ZONA','SOL','PLAZA','HOTEL','MERCADO','CINEMA','24H','TURBO','VISTA','AZUL','CARS','PALMA']:['電脳街','深夜食堂','楽園','音楽館','星河','カラオケ','極速','居酒屋','珈琲','東光銀行','大都会','天際線','中華料理','空中庭園','花火','湾岸通']
+ const shops=shanghai?['上海  ·  1928','夜航','浦江饭店','SHANGHAI','东方影院','城隍庙','点心铺','申江','极速车行','海上花','石库门','沪上','赛道之夜','外滩  18','霞光','陆家嘴']:day?['SUNSET GARAGE','COSTA SOL','EL MAR','MARINA','CASA DEL SOL','CORSA','MIRAGE','BAR PLAZA','CAFE 86','AZUL','SUPER OCTANE','VILLA PALMA','TORO','OCEAN CLUB','PIZZA','DOS CARAS']:['光速電機','NIGHT / SHIFT','一番拉麺','SHINSEI','東京レコード','K  MOTORS','星野百貨','麺屋 玄','RUSH 24','居酒屋　夜風','SPEED LAB','北辰証券','太陽光学','AKARI','焼肉　銀座','NEON CLUB']
  return canvasTex(4096,2048,c=>{
  const rect=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
  for(let i=0;i<32;i++){

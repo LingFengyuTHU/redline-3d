@@ -23,7 +23,7 @@ export class Race{
    })
    this.cars=[]
    this.time=0;this.final=0;this.winner=null;this.contact=0
-   let random=rng(404),count=Math.round(track.len/(track.id?190:142))
+   let random=rng(404),count=Math.round(track.len/(track.hard?142:190))
    for(let i=0;i<count;i++){
      let lane=(Math.floor(random()*4)-1.5)*4
      this.cars.push({id:i,s:192+i*(track.len-310)/count+random()*40,x:lane,lane,v:15+random()*13,passed:[0,0]})
@@ -56,7 +56,7 @@ export class Race{
  bot(p){
    if(!this.difficulty)return this.rookie(p)
    const {len,bend,turns,cuts,pickups,ramps}=this.track,pro=this.difficulty===2
-   const bendGrip=this.track.id?.093:.125
+   const bendGrip=this.track.grip
    const s=mod(p.s,len),v=p.v,look=pro?170:146
    const entering=cuts.find(c=>c.s>=s&&c.s-s<look)
    const inside=p.cut
@@ -169,7 +169,7 @@ export class Race{
    }
  }
  tick(dt,input){
-   const {len,bend,cuts,id}=this.track
+   const {len,bend,cuts,hard,grip}=this.track
    this.time+=dt;this.contact-=dt
    this.traffic(dt)
    for(let p of this.players){
@@ -209,7 +209,7 @@ export class Race{
      p.acc=a;p.v=clamp(p.v+a*dt,0,top+16);p.peak=Math.max(p.peak,p.v)
      p.steer=damp(p.steer,turn,(turn?8.7:12)*handling,dt)
      let steerForce=p.steer*handling*Math.min(p.cut?8.6:13.9,1+p.v*.59)
-     const load=p.cut?.048:(id?.093:.125)
+     const load=p.cut?.048:grip
      let pull=clamp(p.k*p.v*p.v*load*(p.drift?.72:1),-32,32)
      p.dx=damp(p.dx,(steerForce-pull)*Math.min(1,p.v*.16),p.air?1.5:6.32,dt)
      p.x+=p.dx*dt
@@ -219,7 +219,7 @@ export class Race{
      if(Math.abs(p.x-middle)>width){
        let sign=Math.sign(p.x-middle)
        p.x=middle+sign*(width-.055)
-       if(p.v>6)this.hit(p,'wall',p.cut?.59:id?.72:.61)
+       if(p.v>6)this.hit(p,'wall',p.cut?.59:hard?.61:.72)
        p.dx=-sign*(3+.18*Math.abs(p.dx))
      }
      let before=p.s

@@ -1,10 +1,10 @@
 import * as T from 'three'
 import {Batch,v} from './mesh'
 export function roadMesh(track,noise,fogCol){
- const b=new Batch(),day=+!!track.id,N=Math.ceil(track.len/2)
+ const b=new Batch(),day=+!track.night,N=Math.ceil(track.len/2)
  for(let i=0;i<N;i++){
    let s=i*track.len/N,t=(i+1)*track.len/N
-   b.quad(track.at(s,-9),track.at(s,9),track.at(t,9),track.at(t,-9),[0,0,0],track.area(s)===4&&!day?1:0,9,t,-9,s)
+   b.quad(track.at(s,-9),track.at(s,9),track.at(t,9),track.at(t,-9),[0,0,0],track.tunnel(s)?1:0,9,t,-9,s)
  }
  for(let cut of track.cuts){
   const w=cut.wide,n=Math.ceil(cut.length/1.8)
@@ -15,7 +15,7 @@ export function roadMesh(track,noise,fogCol){
   }
  }
  // The canal is part of the road pass so it never feeds back into the mirror.
- if(track.id<2)b.quad(v(-1200,-2.85,-1300),v(2200,-2.85,-1300),v(2200,-2.85,1700),v(-1200,-2.85,1700),[0,0,0],3)
+ if(track.id<2||track.night)b.quad(v(-1200,-2.85,-1300),v(2200,-2.85,-1300),v(2200,-2.85,1700),v(-1200,-2.85,1700),[0,0,0],3)
  const uniforms={alpine:{value:track.id===2},noiseMap:{value:noise},day:{value:day},fogCol:{value:fogCol},len:{value:track.len},
   refl:{value:null},matrix:{value:new T.Matrix4()},clock:{value:0},rear:{value:false},
   shadeMap:{value:null},sunMatrix:{value:new T.Matrix4()},
@@ -187,7 +187,14 @@ export function skyMesh(day,noise,fogCol){
   vec4 n=texture2D(tex,p);vec4 f=texture2D(tex,p*2.7);
   float clouds=smoothstep(.31,.67,n.a*.66+n.b*.19+f.a*.13+.05*f.g);
   vec3 color;
-  if(day>2.5){
+  if(day>3.5){
+   vec3 moon=normalize(vec3(-.39,.29,-1.));
+   float r=length(d-moon);
+   color=mix(vec3(.26,.046,.126),vec3(.029,.034,.149),smoothstep(.0,.24,h));
+   color=mix(color,vec3(.003,.006,.041),smoothstep(.21,.73,h));
+   color+=vec3(.085,.021,.055)*clouds*(1.-smoothstep(.16,.6,h));
+   color+=vec3(.39,.55,.99)*(.32*exp(-r*9.)+.65*exp(-r*48.)+1.7*(1.-smoothstep(.023,.024,r)));
+  }else if(day>2.5){
    float s=max(dot(d,normalize(vec3(.53,.19,-1.))),0.);
    color=mix(vec3(1.28,.72,.39),vec3(.06,.31,.63),smoothstep(.01,.48,h));
    color=mix(color,vec3(1.25,1.11,.93),clouds*.52);

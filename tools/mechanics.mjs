@@ -14,7 +14,7 @@ function trial(track,props={}){
  Object.assign(p,props);q.s=track.len-570;race.cars=[]
  return {race,p,q,events}
 }
-for(const id of [0,1,2,3]){
+for(const id of [0,1,2,3,4]){
  const track=buildTrack(id)
  const hairpins=track.turns.filter(t=>Math.abs(t.angle)>3.12)
  for(const charge of [.53,1]){
@@ -22,10 +22,10 @@ for(const id of [0,1,2,3]){
    race.hit(p,'wall',.61)
    close(p.tank,Math.floor(charge*2)/2)
  }
- assert.equal(hairpins.length,[6,2,4,4][id])
- assert.equal(track.level,[2,0,1,1][id])
- assert.equal(track.cuts.length,id?2:4)
- assert.equal(track.ramps.length,[5,3,4,5][id])
+ assert.equal(hairpins.length,[6,2,4,4,8][id])
+ assert.equal(track.level,[2,0,1,1,2][id])
+ assert.equal(track.cuts.length,track.level===2?4:2)
+ assert.equal(track.ramps.length,[5,3,4,5,6][id])
  for(const h of hairpins){
    assert.equal(track.nextTurn(h.s-45),h)
    assert.equal(Math.sign(track.bend(h.s+20)),h.side)

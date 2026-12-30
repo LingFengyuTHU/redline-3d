@@ -48,11 +48,12 @@ export class Engine{
  }
  build(race){
    this.race=race
-   const track=race.track,day=track.id
+   const track=race.track,day=!track.night
    const signature=race.players.map(p=>p.spec.code+p.paint[0]).join()
-   if(this.scene&&this.day===day&&this.signature===signature)return
+   if(this.scene&&this.mapId===track.id&&this.signature===signature)return
    this.signature=signature
    if(this.scene)this.dispose()
+   this.mapId=track.id
    this.day=day
    this.rigs=[]
    const scene=this.scene=new T.Scene()
@@ -61,9 +62,9 @@ export class Engine{
    this.items=nitroModels(scene,track)
    scene.environment=studio(day);scene.environmentIntensity=day?1.12:1.37
    scene.add(new T.HemisphereLight(day?0xffedda:0xc6e2ff,0x2e273b,day?1.48:.87))
-   let sun=new T.DirectionalLight(day===2?0xfff2da:day?0xffb474:0xb4dfff,day?3.4:2.73)
+   let sun=new T.DirectionalLight(track.id===2?0xfff2da:day?0xffb474:0xb4dfff,day?3.4:2.73)
    sun.position.set(5,8,-3);scene.add(sun)
-   let rim=new T.DirectionalLight(day===2?0x9adaff:day?0xff9758:0xff8b66,1.72)
+   let rim=new T.DirectionalLight(track.id===2?0x9adaff:day?0xff9758:0xff8b66,1.72)
    rim.position.set(-6,3,2);scene.add(rim)
    let fill=new T.DirectionalLight(0xe6edff,1.06)
    fill.position.set(1,1,5);scene.add(fill)
@@ -78,7 +79,7 @@ export class Engine{
     return model
    })
    this.cars=race.cars.map((c,i)=>{let obj=makeTraffic(city.glowMat,i);scene.add(obj);return obj})
-   this.rain=rainField(day===2);scene.add(this.rain)
+   this.rain=rainField(track.id===2);scene.add(this.rain)
    this.markers=[]
  }
  bakeSun(){
@@ -151,7 +152,7 @@ export class Engine{
      m.tail.intensity=p.brake?1.01:.23
      u.bikes.value[i].set(a.x,a.z,-a.sn,-a.c)
      u.brakes.value.setComponent(i,p.brake?1:.08)
-     const tunnel=!this.day&&track.area(p.s)===4
+     const tunnel=track.tunnel(p.s)
      let f=m.spray.material.uniforms
      f.clock.value=time
      f.power.value=p.y>.08?0:Math.min(1,p.v/38)*(p.drift?1.9:tunnel||this.day?0:1)
@@ -189,12 +190,24 @@ export class Engine{
      a=track.onLine(p.s+.33*ratio,eye,level,p.cut)
      t=track.onLine(p.s+11.3*ratio,p.x+p.dx*.09,level-.87+p.pitch*3.1,p.cut)
    }
+   // Establish the river skyline before the grid countdown. Hold a wider
+   // chase lens over the opening bridge, easing back before the jump.
+   const panorama=track.id===4&&intro>.69&&!photo&&!split
+   const bridge=track.id===4&&!near&&!first&&!photo&&!split?clamp((145-Math.abs(delta(p.s,track.len)))/68,0,1)*(1-f):0
+   t.y+=bridge*.44
+   if(panorama){
+     a=track.at(28+(1-intro)*60,-4.8,2.2)
+     t=track.at(98+(1-intro)*60,4,11.6)
+   }
    cam.position.set(a.x,a.y,a.z)
    cam.aspect=w/h
    let goal=(split?65:heightFov(w/h))+(near?2.5:0)+power*7+(p.boosting?6.9:0)-f*10
    if(first)goal=67+5*power+(p.boosting?5:0)+(split?6:0)
-   cam.fov=cam.userData.first!==first?goal:damp(cam.fov,goal,7,dt)
+   if(panorama)goal=72
+   else if(bridge)goal+=bridge*Math.max(5,62-heightFov(w/h))
+   cam.fov=cam.userData.first!==first||panorama!==cam.userData.panorama?goal:damp(cam.fov,goal,7,dt)
    cam.userData.first=first
+   cam.userData.panorama=panorama
    cam.updateProjectionMatrix()
    cam.up.set(0,1,0);cam.lookAt(t.x,t.y,t.z)
    cam.rotateZ(-roll*(first?.235:.098)+shake*(first?.068:.15))
@@ -211,7 +224,7 @@ export class Engine{
      cam.updateProjectionMatrix()
    }
    cam.updateMatrixWorld()
-   city.update(cam,p.s)
+   city.update(cam,p.s,time)
    let up=new T.Vector3(0,1,0).applyQuaternion(cam.quaternion)
    mirrorCam.copy(cam)
    mirrorCam.position.y*=-1
@@ -235,10 +248,10 @@ export class Engine{
    this.bikes[i].root.visible=true
    city.road.visible=false;this.rain.visible=false
    this.bikes.forEach(m=>{m.spray.visible=false})
-   if(this.day<2){r.setRenderTarget(fx.mirror);r.clear();r.render(scene,mirrorCam)}
+   if(track.id<2||track.night){r.setRenderTarget(fx.mirror);r.clear();r.render(scene,mirrorCam)}
    city.road.visible=true;u.refl.value=fx.mirror.texture
    this.bikes.forEach((m,j)=>m.spray.visible=m.spray.material.uniforms.power.value+players[j].hit>.01)
-   this.rain.visible=this.day===2?a.y>75:!this.day&&track.area(p.s)!==4
+   this.rain.visible=track.id===2?a.y>75:track.id===0&&!track.tunnel(p.s)
    const weather=this.rain.material.uniforms
    weather.clock.value=time;weather.wind.value.set(a.sn*p.v,0,a.c*p.v)
    if(first){
@@ -261,7 +274,7 @@ export class Engine{
        u.rear.value=true
        r.setRenderTarget(rig.rear);r.clear();r.render(scene,rear)
        u.rear.value=false
-       this.rain.visible=this.day===2?a.y>75:!this.day&&track.area(p.s)!==4
+       this.rain.visible=track.id===2?a.y>75:track.id===0&&!track.tunnel(p.s)
        this.bikes[i].root.visible=true
        this.bikes[1-i].root.visible=active(other)
        cars.forEach((c,j)=>this.cars[j].visible=active(c))
@@ -276,7 +289,7 @@ export class Engine{
      this.bikes[i].lean.visible=true
      this.rigs[i].rig.visible=false
    }
-   fx.show(r,w*viewport,0,w,h,photo?{v:0,boosting:false,hit:0}:p,time,this.day||track.area(p.s)===4?1:0)
+   fx.show(r,w*viewport,0,w,h,photo?{v:0,boosting:false,hit:0}:p,time,track.id===0&&!track.tunnel(p.s)?0:1)
    let marker=track.onLine(other.s,other.x,2.05+other.y,other.cut)
    let m=new T.Vector3(marker.x,marker.y,marker.z).project(cam)
    this.markers[i]=active(other)&&m.z<1&&m.z>0&&Math.abs(m.x)<.96&&other.s>p.s+.5?m:null

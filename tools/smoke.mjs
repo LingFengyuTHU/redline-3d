@@ -14,7 +14,12 @@ try{
  await page.goto(entry.startsWith('https:')?entry:pathToFileURL(resolve(entry)).href,{timeout:90000})
  await page.evaluate(()=>document.fonts.ready)
  await shot('menu')
- assert.deepEqual(await page.locator('.level').allTextContents(),['困难','进阶','简单','进阶'])
+ assert.deepEqual(await page.locator('.level').allTextContents(),['困难','进阶','简单','进阶','困难'])
+ await key('ArrowLeft')
+ assert.equal(await page.getAttribute('#shanghai','aria-pressed'),'true')
+ assert.equal(await page.innerText('#shanghai strong'),'魔都夜航')
+ await key('ArrowRight')
+ assert.equal(await page.getAttribute('#harbor','aria-pressed'),'true')
  for(const name of ['专家','新手','标准']){
    await click('rival');assert.equal(await page.innerText('#rival b'),name)
  }

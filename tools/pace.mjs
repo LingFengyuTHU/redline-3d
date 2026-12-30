@@ -1,7 +1,7 @@
 import {buildTrack,clamp} from '../src/track.js'
 import {Race} from '../src/race.js'
 import assert from 'node:assert/strict'
-for(let day of [0,1,2,3]){
+for(let day of [0,1,2,3,4]){
  const track=buildTrack(day)
  let report=[]
  for(let diff=0;diff<3;diff++){
