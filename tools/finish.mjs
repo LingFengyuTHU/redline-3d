@@ -12,7 +12,9 @@ try{
  await page.goto(pathToFileURL(resolve('红线竞速.html')).href)
  await page.click('#laps');await page.click('#laps')
  if(process.argv.includes('duo'))await page.click('#duo')
- if(process.argv.includes('day'))await page.click('#coast')
+ if(process.argv.includes('day')){
+   await page.click('#nextMap');await page.click('#coast')
+ }
  await page.keyboard.press('f')
  await page.waitForTimeout(250)
  console.log('fullscreen',await page.evaluate(()=>!!document.fullscreenElement))

@@ -28,6 +28,25 @@ try{
  const url=process.argv[2]||pathToFileURL(resolve('红线竞速.html')).href
  await page.goto(url,{timeout:90000})
  await page.waitForSelector('#harbor strong')
+ await page.waitForSelector('#showbike canvas')
+ const tile=await page.locator('#harbor').boundingBox()
+ const swipe=async dx=>{
+   const x=tile.x+tile.width/2,y=tile.y+tile.height/2
+   const send=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[{x,y}]})
+   await send('touchStart',x);await send('touchMove',x+dx)
+   await touches()
+   await page.waitForTimeout(375)
+ }
+ await swipe(-35)
+ assert.equal(await page.getAttribute('#alpine','aria-pressed'),'true')
+ await swipe(35)
+ assert.equal(await page.getAttribute('#harbor','aria-pressed'),'true')
+ await tap('#prevMap')
+ assert.equal(await page.getAttribute('#shanghai','aria-pressed'),'true')
+ await tap('#nextMap')
+ assert.equal(await page.getAttribute('#harbor','aria-pressed'),'true')
+ await tap('#garage');await page.waitForSelector('#model canvas');await tap('#ok')
+ await page.waitForSelector('#showbike canvas')
  await tap('#config');await tap('#opt-view');await tap('#opt-view')
  assert.match(await page.innerText('#opt-view'),/第一人称/)
  await tap('#ok');await tap('#start');await page.waitForSelector('#touch')
@@ -72,6 +91,11 @@ try{
  await touches('ArrowUp','KeyW')
  await page.waitForFunction(()=>[...document.querySelectorAll('.speed strong')].every(o=>Number(o.textContent)>15))
  await snap('duo')
+ assert.equal(await page.locator('.gap:visible').count(),2)
+ assert.ok(await page.locator('.gap').evaluateAll(nodes=>nodes.every(g=>{
+   const radar=g.closest('.rider').querySelector('.radar')
+   return g.getBoundingClientRect().bottom<radar.getBoundingClientRect().top
+ })))
  await touches()
  await page.setViewportSize(portrait)
  await page.waitForTimeout(400)

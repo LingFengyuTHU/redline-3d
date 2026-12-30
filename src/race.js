@@ -244,7 +244,7 @@ export class Race{
          c.passed[p.id]=this.time;p.bonus=1.25;charge(p,.18);this.events('pass',p)
        }
      }
-     let finishLine=len*(p.lap+1)+11
+     let finishLine=this.lineAt(p.lap+1)
      if(p.s>=finishLine){
        let crossing=this.time-dt*(p.s-finishLine)/Math.max(.0001,p.s-before)
        p.times.push(crossing-p.lapAt);p.lapAt=crossing;p.lap++;p.picked.clear()
@@ -263,6 +263,13 @@ export class Race{
      this.winner=p.finish&&(!q.finish||p.finish<=q.finish)?p:q
      if(this.mode===1?p.finish:p.finish&&q.finish)this.final+=dt
    }
+ }
+ lineAt(lap){return lap*this.track.len+11}
+ // Race progress is continuous across laps and maps cuts to their main-road
+ // span. Ignore the winner's run-out while the second rider is still racing.
+ gap(p){
+   const other=this.players[1-p.id],line=this.lineAt(this.laps)
+   return (p.finish?line:p.s)-(other.finish?line:other.s)
  }
  rank(p){
    return this.winner?(this.winner===p?1:2):p.s>=this.players[1-p.id].s?1:2

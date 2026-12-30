@@ -16,6 +16,19 @@ function trial(track,props={}){
 }
 for(const id of [0,1,2,3,4]){
  const track=buildTrack(id)
+ for(const mode of [1,2]){
+   const race=new Race(track,mode,2)
+   const [p,q]=race.players
+   close(race.gap(p),0)
+   p.s=track.len+45;q.s=track.len-25
+   close(race.gap(p),70);close(race.gap(q),-70)
+   p.s+=track.len-100
+   close(race.gap(p),track.len-30)
+   q.s=2*track.len-10
+   p.finish=98;p.s=2*track.len+250
+   close(race.gap(q),-21);close(race.gap(p),21)
+   q.finish=99;close(race.gap(p),0)
+ }
  const hairpins=track.turns.filter(t=>Math.abs(t.angle)>3.12)
  for(const charge of [.53,1]){
    const {race,p}=trial(track,{v:55,tank:charge})

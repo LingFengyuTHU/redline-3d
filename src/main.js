@@ -1,5 +1,5 @@
-import {garage} from './garage'
-import {fleet} from './fleet'
+import {garage,preview,releasePreview} from './garage'
+import {fleet,colors} from './fleet'
 let closeGarage,resumeUntil=0,goUntil=0
 import {playlist} from './playlist'
 import {buildTrack,clamp,levels,routes} from './track'
@@ -34,20 +34,38 @@ function toast(str){
  clearTimeout(timeout);$('#toast').textContent=str;show('toast')
  timeout=setTimeout(()=>show('toast',false),1650)
 }
+for(const t of tracks){
+ const tile=el(tiles[t.id])
+ tile.innerHTML=`<span class="level l${t.level}">${levels[t.level]}</span><i class="chosen">✓</i>
+   ${t.edition?'<em class="edition">'+t.edition+'</em>':''}<strong>${t.name}</strong><small>${(t.len/1000).toFixed(2)} KM <i></i>${t.clock}</small>`
+}
 function menu(){
- tracks.forEach(t=>{
-    const tile=el(tiles[t.id]),active=prefs.map===t.id
-    tile.setAttribute('aria-pressed',active)
-    tile.innerHTML=`<span class="level l${t.level}">${levels[t.level]}</span><i class="chosen">✓</i>
-     ${t.edition?'<em class="edition">'+t.edition+'</em>':''}<strong>${t.name}</strong><small>${(t.len/1000).toFixed(2)} KM <i></i>${icon(t.night?'rain':'sun')}${t.clock}</small>`
+ const current=order.indexOf(prefs.map),n=order.length
+ $('#trackIndex').innerHTML='<b>'+String(current+1).padStart(2,'0')+'</b> / '+String(n).padStart(2,'0')
+ const route=$('.route')
+ order.forEach((id,i)=>{
+    const tile=el(tiles[id])
+    let slot=(i-current+n)%n
+    if(slot>n/2)slot-=n
+    // The card wrapping around the back must not animate across the stage.
+    const wrap=!tile.hasAttribute('data-slot')||Math.abs(slot-Number(tile.dataset.slot))>1
+    tile.dataset.slot=slot
+    tile.inert=Math.abs(slot)>1
+    tile.setAttribute('aria-pressed',slot===0)
+    tile.style.transitionDuration=wrap?'0s':''
+    tile.style.setProperty('--slot',slot)
  })
- show('rival',prefs.mode===1);show('local',prefs.mode===2)
- $('#rival').innerHTML='电脑对手 <b>'+['新手','标准','专家'][prefs.difficulty]+'</b>'+icon('right')
+ route.setAttribute('aria-label',tracks[prefs.map].name)
+ show('rival',prefs.mode===1)
+ $('#rival b').textContent=['新手','标准','专家'][prefs.difficulty]
  ;['solo','duo'].forEach((k,i)=>{
    el(k).classList.toggle('selected',prefs.mode===i+1)
    el(k).setAttribute('aria-pressed',prefs.mode===i+1)
  })
- $('#garage').textContent='车库 · '+prefs.garage.slice(0,prefs.mode).map(p=>fleet[p.model].code).join(' / ')
+ const picks=prefs.garage.slice(0,prefs.mode),duo=prefs.mode===2
+ $('#garage').classList.toggle('pair',duo)
+ $('#rides').innerHTML='<strong>'+picks.map(({model})=>(duo?'':fleet[model].name+' ')+'<b>'+fleet[model].code+'</b>').join(' / ')+'</strong>'+
+   '<small>'+picks.map(({color},i)=>'<i style="background:#'+colors[color][1].toString(16).padStart(6,'0')+'"></i>'+(duo?'P'+(i+1):colors[color][0])).join(' ')+'</small>'
  $('#laps span').textContent=prefs.laps+' 圈'
  $('#sound').innerHTML=icon(prefs.sound?'volume':'mute')
  $('#sound').setAttribute('aria-pressed',!!prefs.sound)
@@ -96,6 +114,33 @@ function bind(id,handler){
  el(id).onclick=e=>{el(id).blur();handler(e)}
 }
 bind('sound',toggleSound);bind('fullscreen',toggleFull)
+bind('prevMap',()=>cycleMap(-1))
+bind('nextMap',()=>cycleMap(1))
+const strip=$('.route')
+let swipe,dragged=false
+strip.addEventListener('pointerdown',e=>{
+ if(e.isPrimary&&e.button===0){
+   dragged=false
+   swipe={x:e.clientX,y:e.clientY,id:e.pointerId}
+ }
+})
+strip.addEventListener('pointercancel',()=>swipe=null)
+// Prevent a native fling from consuming the next tap on a carousel arrow.
+strip.addEventListener('touchmove',e=>{
+ if(swipe&&e.cancelable&&Math.abs(e.touches[0].clientX-swipe.x)>8)e.preventDefault()
+},{passive:false})
+// Some touch browsers synthesize a delayed tap even after a horizontal swipe.
+strip.addEventListener('click',e=>{
+ if(dragged&&e.detail>0)e.stopPropagation()
+},true)
+window.addEventListener('pointerup',e=>{
+ if(swipe?.id!==e.pointerId)return
+ const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y
+ swipe=null
+ if(phase!=='home'||modal||Math.abs(dx)<28||Math.abs(dx)<Math.abs(dy))return
+ dragged=true
+ cycleMap(dx<0?1:-1)
+})
 bind('solo',()=>{prefs.mode=1;menu()})
 bind('duo',()=>{prefs.mode=2;menu()})
 bind('laps',()=>{prefs.laps=prefs.laps%3+1;menu()})
@@ -268,6 +313,8 @@ lens.onpointermove=e=>{
 lens.onwheel=e=>{photo.fov=clamp(photo.fov+e.deltaY*.024,21,72);drawPhoto()}
 function pause(){
  if(!['race','grid'].includes(phase))return
+ // The HUD may be one simulation tick behind on high-refresh displays.
+ drawHUD(engine,$('#count').textContent)
  resetInput();phase='paused';sound.quiet();sound.radio?.pause(true);dialog('pause');showControls(0)
 }
 function resume(){
@@ -294,7 +341,7 @@ function raceEvent(type,p){
 async function start(){
  if(phase==='loading')return
  clearTimeout(timeout);show('toast',false)
- landscape();audio();sound.quiet();hideDialog();phase='loading'
+ landscape();audio();sound.quiet();hideDialog();phase='loading';releasePreview()
  let track=tracks[prefs.map]
  sound.radio?.prepare()
  $('#loading strong').textContent=track.en
@@ -371,6 +418,7 @@ configureControls(press,key=>keys.delete(key))
 function frame(now){
  requestAnimationFrame(frame)
  if(phase==='home'){
+   if(!modal)preview($('#showbike'),prefs,now)
    if(now-stamp>32){cover(now);stamp=now}
    return
  }

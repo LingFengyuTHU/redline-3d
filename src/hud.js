@@ -18,6 +18,7 @@ export function hud(race){
     <div class="rank">
       <label>P${i+1}</label><div><strong class="place">1</strong><b>/ 2</b></div>
       <aside><span>圈数</span><div><strong class="lap">1</strong><b>/ ${race.laps}</b></div></aside>
+      <section class="gap"><em></em><output></output></section>
     </div>
     <div class="time"><em>比赛用时</em><strong>00:00<i>.000</i></strong></div>
     <div class="radar">
@@ -36,11 +37,22 @@ export function hud(race){
    `
    container.append(div)
    const get=s=>div.querySelector(s)
+   const gap=get('.gap'),opponent=mode===1?'电脑':'玩家'+(2-i)
+   const [relation,separation]=gap.children
    let rank=get('.place'),lap=get('.lap'),time=get('.time strong'),pins=div.querySelectorAll('circle'),area=get('.radar label'),kph=get('.speed strong'),g=get('.speed b'),tach=get('.tach i'),marker=get('.marker'),msg=get('.status'),warning=get('.corner')
    let prev='',meters=div.querySelectorAll('.tank i'),charges=get('.nitro b')
    let [arrows,title,dist,limit]=warning.children
    return m=>{
      const other=players[1-i]
+     const ahead=race.gap(p),metersApart=Math.round(Math.abs(ahead))
+     const stateGap=metersApart===0?'even':ahead>0?'ahead':'behind'
+     const label=other.finish?'距终点':p.finish?opponent+'剩余':
+       stateGap==='even'?'与'+opponent+'并排':(ahead>0?'领先':'落后')+opponent
+     gap.hidden=!!(other.finish&&p.finish)
+     if(gap.dataset.state!==stateGap)gap.dataset.state=stateGap
+     if(relation.textContent!==label)relation.textContent=label
+     const distance=metersApart+' m'
+     if(separation.textContent!==distance)separation.textContent=distance
      rank.textContent=race.rank(p)
      lap.textContent=Math.min(p.lap+1,race.laps)
      let t=fmt(p.finish||race.time)

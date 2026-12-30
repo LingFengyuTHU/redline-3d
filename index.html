@@ -23,6 +23,7 @@
  <symbol id="sun" viewBox="0 0 24 24"><path d="M2 18h20M6 21h12M6 15a6 6 0 0 1 12 0M12 3v3M4 7l2 2m14-2-2 2M1 14h2m18 0h2"/></symbol>
  <symbol id="key" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.2m3.4 0h.2m3.4 0h.2m3.4 0h.2m3 0h.2M5 12h.2m3.4 0h.2m3.4 0h.2m3.4 0h.2m3 0h.2M8 15h8"/></symbol>
  <symbol id="flag" viewBox="0 0 24 24"><path d="M4 21V3c6-4 10 5 17 1v11c-6 4-11-5-17 0"/></symbol>
+ <symbol id="gauge" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0ZM12 14l5-6M6 11h1m5-5v1"/><circle cx="12" cy="14" r="1"/></symbol>
  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16m8-16v16"/></symbol>
  <symbol id="camera" viewBox="0 0 24 24"><path d="M3 6.8h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4.1"/></symbol>
@@ -46,13 +47,27 @@
      <button id="solo" class="selected"><svg><use href="#single"/></svg>单人竞速</button>
      <button id="duo"><svg><use href="#double"/></svg>双人分屏</button>
    </div>
-   <div class="track-title">赛道选择<button id="rival" title="切换电脑难度"></button><span id="local" hidden>同机对决</span></div>
-   <div class="route" role="group" aria-label="选择赛道">
-     <button id="harbor"></button>
-     <button id="alpine"></button><button id="coast"></button><button id="beijing"></button><button id="shanghai"></button>
+   <button id="garage" title="更换车型与喷漆" aria-haspopup="dialog">
+     <span id="showbike" aria-hidden="true"></span><span id="rides"></span>
+     <span class="open-garage">进入车库<svg><use href="#right"/></svg></span>
+   </button>
+   <div class="rules">
+     <button id="laps" title="切换比赛圈数"><svg><use href="#flag"/></svg>比赛圈数<span></span><svg><use href="#right"/></svg></button>
+     <button id="rival" title="切换电脑难度"><svg><use href="#gauge"/></svg>电脑难度<b></b><svg><use href="#right"/></svg></button>
    </div>
-   <button class="primary" id="start"><span>开始比赛</span><b>ENTER <em>↵</em></b></button>
-   <div class="under"><button id="guide"><svg><use href="#key"/></svg>操作指南</button><button id="garage">车库</button><button id="laps"><svg><use href="#flag"/></svg><span></span></button></div>
+   <div class="track-title">赛道选择<i></i><span id="trackIndex"></span></div>
+   <div class="picker" role="group" aria-label="选择赛道">
+     <button id="prevMap" aria-label="上一条赛道"><svg><use href="#left"/></svg></button>
+     <div class="route">
+       <button id="harbor"></button><button id="alpine"></button><button id="coast"></button>
+       <button id="beijing"></button><button id="shanghai"></button>
+     </div>
+     <button id="nextMap" aria-label="下一条赛道"><svg><use href="#right"/></svg></button>
+   </div>
+   <div class="launch">
+     <button class="primary" id="start"><span>开始比赛</span><b>ENTER <em>↵</em></b></button>
+     <button id="guide"><svg><use href="#key"/></svg>操作指南</button>
+   </div>
  </section>
 </main>
 <section id="loading" hidden><div class="loader"><i class="slashes"></i><label>加载赛道</label><strong></strong><div></div></div></section>

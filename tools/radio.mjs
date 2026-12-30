@@ -53,7 +53,7 @@ try{
  assert.equal(heard.size,playlist.length)
  await click('stop')
  await click('leave')
- await click('coast')
+ await click('nextMap');await click('coast')
  await click('start')
  await page.waitForFunction(()=>document.querySelector('#toast').textContent.startsWith('♫')&&!document.querySelector('#toast').hidden)
  await click('stop')

@@ -54,7 +54,7 @@ try{
  await page.click('#leave')
  await page.keyboard.up('w')
  await page.click('#duo')
- await page.click('#coast')
+ await page.click('#nextMap');await page.click('#coast')
  await page.keyboard.press('Enter')
  await page.waitForSelector('#hud')
  await page.keyboard.down('w');await page.keyboard.down('ArrowUp')
